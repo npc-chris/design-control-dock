@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="design-dock-tokens-url" content="./tokens.json" />
+  <title>Design Control Dock — Live UI Tweaker &amp; AI Code Handoff</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d10'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%236366f1'/%3E%3C/svg%3E" />
+  <meta name="description" content="Zero-dependency floating control dock for live CSS tokens, computed DOM palettes, multi-format element inspection, and clean CSS/Tailwind/AI code handoff." />
+  <link rel="stylesheet" href="./tokens.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: var(--font-size-body);
+      line-height: var(--line-height-body);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    .ambient {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(60% 45% at 22% 0%, rgba(99, 102, 241, 0.14), transparent 70%),
+        radial-gradient(45% 35% at 85% 12%, rgba(16, 185, 129, 0.08), transparent 70%);
+    }
+
+    .wrap { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(11, 13, 16, 0.78);
+      backdrop-filter: blur(14px);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 14px; letter-spacing: -0.01em; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .ver-badge {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(99, 102, 241, 0.35); color: #a5b4fc;
+    }
+    .nav-links { display: flex; align-items: center; gap: 20px; font-size: 13px; color: var(--text-muted); }
+    .nav-links a:hover { color: var(--text-primary); }
+    .nav-cta { display: flex; align-items: center; gap: 10px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border-radius: var(--radius-btn); padding: 10px 16px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1px solid transparent; transition: transform 120ms, filter 120ms;
+    }
+    .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 6px 20px rgba(99, 102, 241, 0.28); }
+    .btn-ghost { background: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary); }
+    .btn-sm { padding: 7px 12px; font-size: 12px; }
+
+    /* Hero */
+    .hero { padding: calc(var(--space-section-y) * 1.4) 0 var(--space-section-y); }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500;
+      color: #a5b4fc; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.28);
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: clamp(32px, 5vw, calc(var(--font-size-h1) * 1.45));
+      line-height: 1.08; letter-spacing: -0.03em; max-width: 780px; margin-bottom: 18px;
+    }
+    .hero p.lead { color: var(--text-muted); font-size: 17px; max-width: 620px; margin-bottom: 28px; }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .cmd-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-btn); padding: 8px 12px; font-size: 12px; color: var(--text-muted);
+    }
+    .cmd-pill code { color: var(--text-primary); }
+    .copy-mini {
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle); color: var(--text-primary);
+      border-radius: 5px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+    }
+    .copy-mini:hover { background: rgba(255,255,255,0.12); }
+
+    /* Sections */
+    section.sec { padding: var(--space-section-y) 0; border-top: 1px solid var(--border-subtle); }
+    .sec-head { margin-bottom: 26px; max-width: 640px; }
+    .sec-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #a5b4fc; font-weight: 600; margin-bottom: 6px; }
+    .sec-head h2 { font-size: 26px; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .sec-head p { color: var(--text-muted); }
+
+    /* Live Playground */
+    .playground-shell {
+      background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-subtle);
+      border-radius: calc(var(--radius-card) + 4px); padding: 20px;
+    }
+    .pg-toolbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--border-subtle);
+      font-size: 12px; color: var(--text-muted);
+    }
+    .pg-dots { display: flex; gap: 6px; align-items: center; }
+    .pg-dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--border-subtle); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: var(--space-grid-gap);
+    }
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: var(--space-card-pad);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .card h3 { font-size: 17px; letter-spacing: -0.01em; }
+    .card p { color: var(--text-muted); flex: 1; font-size: 14px; }
+    .pg-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .pg-input {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary);
+      border-radius: var(--radius-btn); padding: 9px 12px; font-size: 13px; min-width: 220px; outline: none;
+    }
+    .pg-link { color: #a5b4fc; font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+
+    /* Feature Grid */
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: var(--space-grid-gap); }
+    .feat-card {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card); padding: var(--space-card-pad);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .feat-tag {
+      align-self: flex-start; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+      color: #34d399; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25);
+      padding: 3px 8px; border-radius: 6px;
+    }
+    .feat-card h3 { font-size: 16px; }
+    .feat-card p { color: var(--text-muted); font-size: 13.5px; }
+
+    /* Setup Columns */
+    .setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-grid-gap); }
+    .code-block {
+      background: #080a0d; border: 1px solid var(--border-subtle); border-radius: 10px;
+      padding: 14px; font-size: 12px; color: #cbd5e1; overflow-x: auto; line-height: 1.55; margin-top: 12px;
+    }
+    ol.steps { padding-left: 18px; display: flex; flex-direction: column; gap: 8px; color: var(--text-muted); font-size: 13.5px; margin-top: 8px; }
+    ol.steps code { color: var(--text-primary); background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+    footer {
+      border-top: 1px solid var(--border-subtle); padding: 28px 0 44px;
+      color: var(--text-muted); font-size: 12.5px;
+    }
+    .foot-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+    @media (max-width: 720px) {
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-dot"></span>
+        <span>Design Control Dock</span>
+        <span class="ver-badge">v4</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#playground">Live Playground</a>
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/npc-chris/design-control-dock" target="_blank" rel="noreferrer">GitHub</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn btn-ghost btn-sm" href="./design-control-dock-extension.zip" download>Extension .zip</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Open-Source · Zero Dependencies · Chrome &amp; Perplexity Comet</div>
+      <h1>Tweak any live webpage like Claude Design. Export straight to code.</h1>
+      <p class="lead">
+        A floating Shadow DOM control dock that discovers active CSS tokens and live DOM styles on any site,
+        gives you Figma-grade scrub controls, and exports clean CSS, Tailwind, W3C DTCG JSON, or AI handoffs.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="./design-control-dock-extension.zip" download>Download Extension (.zip)</a>
+        <a class="btn btn-ghost" href="#playground">Try Live Dock Below ↓</a>
+        <a class="btn btn-ghost" href="https://github.com/npc-chris/design-control-dock" target="_blank" rel="noreferrer">Star on GitHub</a>
+      </div>
+      <div class="cmd-pill">
+        <code>git clone https://github.com/npc-chris/design-control-dock.git &amp;&amp; node sync-server.mjs</code>
+        <button class="copy-mini" id="copyCliBtn" type="button">Copy</button>
+      </div>
+    </section>
+
+    <section class="sec" id="playground">
+      <div class="sec-head">
+        <div class="sec-kicker">Interactive Sandbox</div>
+        <h2>The dock is live right now in the bottom-right corner</h2>
+        <p>Move sliders in the <strong>Tokens</strong> tab to restyle this entire page at 60fps, or click <strong>Pick</strong> / <strong>Note</strong> to inspect the playground elements below.</p>
+      </div>
+
+      <div class="playground-shell">
+        <div class="pg-toolbar">
+          <div class="pg-dots"><span></span><span></span><span></span><strong style="margin-left:6px;color:var(--text-primary);">Live Playground Canvas</strong></div>
+          <span>Press <code>Ctrl+Shift+D</code> to toggle the dock</span>
+        </div>
+
+        <div class="grid">
+          <article class="card">
+            <h3>Unified Token Engine</h3>
+            <p>Adjust <code>--accent</code>, <code>--radius-card</code>, or <code>--space-card-pad</code> in Tokens, or scan zero-var sites via Computed Live Tokens.</p>
+            <button class="btn btn-primary" type="button" style="align-self:flex-start;">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v6M5 8h6"/></svg>
+              Primary Action
+            </button>
+          </article>
+
+          <article class="card">
+            <h3>Format-Aware Inspector</h3>
+            <p>Pick a card for Layout (Flex/Grid), a button for Colors/Pad X/Y, an SVG for Fill/Stroke, or double-click any leaf text to edit copy inline.</p>
+            <button class="btn btn-ghost" type="button" style="align-self:flex-start;">Inspect Element</button>
+          </article>
+
+          <article class="card">
+            <h3>4-Format AI Handoff</h3>
+            <p>Drop numbered <strong>Notes</strong> on components, then click <strong>Copy Handoff</strong> as Markdown Diff, CSS Patch, Tailwind Hints, or DTCG JSON.</p>
+            <button class="btn btn-primary" type="button" style="align-self:flex-start;">Export Diff</button>
+          </article>
+        </div>
+
+        <div class="pg-row">
+          <input class="pg-input" type="text" placeholder="Pick this input to edit placeholder..." />
+          <a class="pg-link" href="#install">Pick this link <span>to test parent ↑</span></a>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" title="Pick this SVG to edit stroke/fill">
+            <polygon points="12 2 15 8.5 22 9.3 17 14 18.5 21 12 17.5 5.5 21 7 14 2 9.3 9 8.5 12 2" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="features">
+      <div class="sec-head">
+        <div class="sec-kicker">Architecture</div>
+        <h2>Built to replace tedious DevTools nudging</h2>
+      </div>
+      <div class="feat-grid">
+        <article class="feat-card">
+          <span class="feat-tag">Tokens</span>
+          <h3>Works Even Without CSS Vars</h3>
+          <p>Automatically extracts live DOM colors, font sizes, radii, and spacing on Tailwind or plain HTML sites and mutates matching nodes at 60fps via lazy <code>[data-dcd]</code> rules.</p>
+        </article>
+        <article class="feat-card">
+          <span class="feat-tag">CSSOM</span>
+          <h3>Consumer-Ranked Variables</h3>
+          <p>Walks nested CSS rules, <code>@media</code>/<code>@supports</code>, and non-<code>:root</code> theme scopes, surfacing variables actually consumed on screen while hiding unused noise.</p>
+        </article>
+        <article class="feat-card">
+          <span class="feat-tag">Inspector</span>
+          <h3>Multi-Format Element Tools</h3>
+          <p>Adapts to containers (Flex/Grid), text (line-height, tracking, mixed-node copy), media (<code>object-fit</code>, <code>aspect-ratio</code>), SVGs, and transparent/gradient fills.</p>
+        </article>
+        <article class="feat-card">
+          <span class="feat-tag">Precision</span>
+          <h3>Figma-Style Scrub Controls</h3>
+          <p>28px drag-scrub cells with zero-origin bipolar bars, Shift fine-scrubbing, 3px hairline sliders, and single-line checkerboard color capsules.</p>
+        </article>
+        <article class="feat-card">
+          <span class="feat-tag">Safety</span>
+          <h3>Deterministic Reset &amp; Undo</h3>
+          <p>Coalesced <code>Ctrl+Z</code> gesture Undo and a Snapshot Map Reset that cleanly restores inline styles, attributes, text nodes, and DOM tags.</p>
+        </article>
+        <article class="feat-card">
+          <span class="feat-tag">Workflow</span>
+          <h3>Local Sync &amp; Isolated Captures</h3>
+          <p>Syncs directly to <code>tokens.css</code>, <code>overrides.css</code>, and <code>handoff.md</code> locally—and isolates public site tweaks under <code>captures/</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="sec" id="install">
+      <div class="sec-head">
+        <div class="sec-kicker">Setup</div>
+        <h2>Use on public sites or in your local codebase</h2>
+      </div>
+      <div class="setup-grid">
+        <div class="card">
+          <h3>1. Chrome / Perplexity Comet Extension</h3>
+          <ol class="steps">
+            <li>Download <a href="./design-control-dock-extension.zip" download style="color:#a5b4fc;text-decoration:underline;">design-control-dock-extension.zip</a> and unzip it (or clone the repo).</li>
+            <li>Open <code>chrome://extensions</code> and enable <strong>Developer mode</strong>.</li>
+            <li>Click <strong>Load unpacked</strong> and select the <code>extension/</code> folder.</li>
+            <li>Click the toolbar icon on any website (Notion, Figma previews, localhost) to toggle the dock.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>2. Local Two-Way Code Sync</h3>
+          <p>Run the zero-dependency Node.js server to sync changes directly into CSS files on disk:</p>
+          <pre class="code-block">git clone https://github.com/npc-chris/design-control-dock.git
+cd design-control-dock
+node sync-server.mjs
+
+# Drop into any local app:
+&lt;script src="http://127.0.0.1:4321/dock.js" defer&gt;&lt;/script&gt;</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <span>Design Control Dock · MIT License</span>
+      <span>Built for Antigravity, Mesurer &amp; Perplexity Comet</span>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("copyCliBtn")?.addEventListener("click", async (e) => {
+      await navigator.clipboard.writeText("git clone https://github.com/npc-chris/design-control-dock.git && node sync-server.mjs");
+      e.target.textContent = "Copied!";
+      setTimeout(() => { e.target.textContent = "Copy"; }, 1800);
+    });
+  </script>
+  <script src="./dock.js" defer></script>
+</body>
+</html>

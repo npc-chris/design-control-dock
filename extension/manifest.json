@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Design Control Dock",
+  "version": "1.0.0",
+  "description": "Live CSS token & element tweaker with AI handoff for any webpage.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "Toggle Design Control Dock"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
