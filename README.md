@@ -1,8 +1,11 @@
 # Design Control Dock
 
-An architectural browser instrument, live 3-source token engine, and 4-format AI code handoff dock—available as a **zero-dependency drop-in script + local sync server** and a **Chrome / Perplexity Comet MV3 extension**.
+> **Live Interactive Demo:** https://design-control-dock.vercel.app  
+> **Project Roadmap & Collaborator Board:** [GitHub Projects](https://github.com/users/npc-chris/projects/4)
 
-**Live Interactive Landing Page:** https://design-control-dock.vercel.app
+A zero-dependency, framework-agnostic floating design inspector, live token engine, and AI handoff dock for any webpage—packaged as both a **drop-in script + local sync server** and an **unpacked Chrome / Perplexity Comet Extension (MV3)** preparing for Chrome Web Store & Product Hunt launch.
+
+---
 
 ## Features
 
@@ -13,15 +16,29 @@ An architectural browser instrument, live 3-source token engine, and 4-format AI
 - **Multi-Format Element Inspector (`Pick`):**
   - Context-aware controls for **Layout** (`block` / `flex` / `inline-flex` / `grid`, alignment, gap), **Media** (`object-fit`, `aspect-ratio`, `src`/`alt`), **Vector SVG** (`fill`, `stroke`, `stroke-width`), **Typography & Mixed Inline Copy**, **Surface/Alpha/Gradients**, and **Interactive Attributes** (`href`, `placeholder`, `cursor`).
   - **Apply to all matching** checkbox to propagate edits across similar components.
-- **Figma-Caliber Controls:** 28px drag-scrubbable cells with zero-origin bipolar bars, 3px hairline range sliders, and single-line checkerboard color capsules in an Anodized Carbon + Signal Vermilion chassis.
+- **Figma-Caliber Controls:** 28px drag-scrubbable cells with zero-origin bipolar bars, 3px hairline range sliders, and single-line checkerboard color capsules.
 - **Deterministic Reset & Coalesced Undo:** Snapshot `Map` restores original inline styles, attributes, text nodes, and `[data-dcd]` tags cleanly; `gestureSeq` coalesces slider drags into single `Ctrl+Z` / Undo steps.
 - **Pinned Notes (`Note`) & 4 Export Formats:** Drop numbered instruction pins on elements and export as **AI Handoff (MD + Diff)**, **CSS Patch (`.css`)**, **Tailwind Hints**, or **W3C DTCG JSON**.
 
 ---
 
+## Roadmap & How to Contribute
+
+We're actively preparing **Design Control Dock** for its **Chrome Web Store** release and **Product Hunt** launch. Collaborators are welcome—check out [CONTRIBUTION.md](./CONTRIBUTION.md) and our **[GitHub Project Board](https://github.com/users/npc-chris/projects/4)**!
+
+| Track | Status | Planned Scope |
+| :--- | :--- | :--- |
+| **Redesign & Branding** | In Progress | Custom dock color palette & `16/48/128px` toolbar icons, major landing page overhaul, 30s demo video. |
+| **Chrome Web Store Launch** | Next | Store listing screenshots/privacy policy, automated extension `.zip` sync, 1-click Bookmarklet trial. |
+| **Pluck-Style Deep Capture** | Planned | Deep subtree CSS pruning, `Shift+Click` group multi-select, cropped `captureVisibleTab` screenshots. |
+| **Mesurer-Inspired Overlays** | Planned | `Alt`-hover pixel distance overlays & grid rulers inspired by [`ibelick/mesurer`](https://github.com/ibelick/mesurer) (MIT). |
+| **DX & Security Automation** | Planned / Deferred | `npx design-control-dock` CLI, expanded Playwright suite; Dependabot & CodeQL GitHub Actions (deferred). |
+
+---
+
 ## Install as a Chrome / Perplexity Comet Extension
 
-1. Clone this repository (or download `design-control-dock-extension.zip` from https://design-control-dock.vercel.app).
+1. Clone this repository (or download `design-control-dock-extension.zip` from [design-control-dock.vercel.app](https://design-control-dock.vercel.app)).
 2. Open `chrome://extensions` in Chrome or Perplexity Comet.
 3. Enable **Developer mode** (top right).
 4. Click **Load unpacked** and select the `extension/` folder.
@@ -52,6 +69,13 @@ When syncing from any *other* origin or public website, `sync-server.mjs` isolat
 
 Toggle the dock anytime with `Ctrl+Shift+D` (`Cmd+Shift+D` on Mac).
 
+---
+
+## Security & Attribution
+
+- **Security & Privacy:** Uses minimal `activeTab` + `scripting` MV3 permissions with zero remote telemetry and loopback-only sync. See [SECURITY.md](./SECURITY.md) for our threat model and private vulnerability reporting.
+- **Open-Source Inspiration:** Visual measurement/QA workflows complement and draw inspiration from [`ibelick/mesurer`](https://github.com/ibelick/mesurer) (MIT License) and Pluck-style DOM capture patterns.
+
 ## License
 
-MIT
+[MIT](./LICENSE)
