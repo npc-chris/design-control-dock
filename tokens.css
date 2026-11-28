@@ -1,16 +1,16 @@
 :root {
-  --bg-canvas: #0b0d10;
-  --bg-surface: #14171d;
-  --border-subtle: #262b35;
-  --text-primary: #f3f4f6;
-  --text-muted: #9ca3af;
-  --accent: #6366f1;
-  --space-card-pad: 24px;
-  --space-grid-gap: 20px;
-  --space-section-y: 48px;
-  --radius-card: 14px;
-  --radius-btn: 8px;
-  --font-size-h1: 36px;
+  --bg-canvas: #f4f2ec;
+  --bg-surface: #faf9f5;
+  --border-subtle: #ddd9ce;
+  --text-primary: #161614;
+  --text-muted: #636058;
+  --accent: #c9330c;
+  --space-card-pad: 20px;
+  --space-grid-gap: 16px;
+  --space-section-y: 56px;
+  --radius-card: 6px;
+  --radius-btn: 5px;
+  --font-size-h1: 52px;
   --font-size-body: 15px;
-  --line-height-body: 1.6;
+  --line-height-body: 1.55;
 }

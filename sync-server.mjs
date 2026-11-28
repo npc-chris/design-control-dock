@@ -1,5 +1,5 @@
 /**
- * Zero-dependency local sync server for Design Control Dock v3.
+ * Zero-dependency local sync server for Design Control Dock v4.
  * Run: node sync-server.mjs
  * - Serves static files on http://127.0.0.1:4321 with CORS + Private Network Access headers
  * - GET /api/tokens -> returns tokens.json
@@ -189,5 +189,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log(`Design Control Dock v3 running at http://127.0.0.1:${PORT}`);
+  console.log(`Design Control Dock v4 running at http://127.0.0.1:${PORT}`);
 });

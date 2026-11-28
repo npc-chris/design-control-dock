@@ -4,334 +4,764 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="design-dock-tokens-url" content="./tokens.json" />
-  <title>Design Control Dock — Live UI Tweaker &amp; AI Code Handoff</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d10'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%236366f1'/%3E%3C/svg%3E" />
-  <meta name="description" content="Zero-dependency floating control dock for live CSS tokens, computed DOM palettes, multi-format element inspection, and clean CSS/Tailwind/AI code handoff." />
+  <title>Design Control Dock — Architectural DOM Instrument &amp; AI Code Handoff</title>
+  <meta name="description" content="Zero-dependency floating browser control dock for live CSS tokens, computed DOM palettes, multi-format element inspection, and clean CSS/Tailwind/DTCG/AI code handoff." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='0.75' y='0.75' width='22.5' height='22.5' rx='6' fill='%230C0D10' stroke='%232B2A27' stroke-width='1.5'/%3E%3Cpath d='M4.5 16.5V7.5A3 3 0 0 1 7.5 4.5H16.5' stroke='%238E8B82' stroke-width='3' stroke-linecap='round'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M12 9H18A3 3 0 0 1 21 12V18A3 3 0 0 1 18 21H12A3 3 0 0 1 9 18V12A3 3 0 0 1 12 9ZM13.5 12A1.5 1.5 0 0 0 12 13.5V16.5A1.5 1.5 0 0 0 13.5 18H16.5A1.5 1.5 0 0 0 18 16.5V13.5A1.5 1.5 0 0 0 16.5 12H13.5Z' fill='%23F4F2EC'/%3E%3Crect x='13.5' y='13.5' width='3' height='3' rx='1.5' fill='%23F05A2B'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./tokens.css" />
   <style>
+    :root {
+      --bg-recessed: #eae6dc;
+      --bg-code: #141413;
+      --border-code: #2b2a27;
+      --signal-ok: #15803d;
+      --signal-ok-dark: #34d399;
+    }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
       background: var(--bg-canvas);
       color: var(--text-primary);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-family: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
       font-size: var(--font-size-body);
       line-height: var(--line-height-body);
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
     a { color: inherit; text-decoration: none; }
-    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-
-    .ambient {
-      position: fixed; inset: 0; pointer-events: none; z-index: 0;
-      background:
-        radial-gradient(60% 45% at 22% 0%, rgba(99, 102, 241, 0.14), transparent 70%),
-        radial-gradient(45% 35% at 85% 12%, rgba(16, 185, 129, 0.08), transparent 70%);
+    code, pre, kbd, .mono {
+      font-family: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
     }
 
-    .wrap { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    /* Architectural Outer Frame */
+    .shell {
+      max-width: 1260px;
+      margin: 0 auto;
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+    }
 
-    /* Nav */
-    .nav {
-      position: sticky; top: 0; z-index: 50;
+    /* 00 // Sticky Technical Masthead */
+    .masthead {
+      position: sticky; top: 0; z-index: 40; height: 52px;
       border-bottom: 1px solid var(--border-subtle);
-      background: rgba(11, 13, 16, 0.78);
-      backdrop-filter: blur(14px);
+      background: rgba(244, 242, 236, 0.90);
+      backdrop-filter: blur(12px);
     }
-    .nav-inner {
-      max-width: 1120px; margin: 0 auto; padding: 14px 24px;
+    .masthead-inner {
+      max-width: 1260px; margin: 0 auto; height: 100%; padding: 0 24px;
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 14px; letter-spacing: -0.01em; }
-    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
-    .ver-badge {
-      font-size: 11px; padding: 2px 7px; border-radius: 999px;
-      background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(99, 102, 241, 0.35); color: #a5b4fc;
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 14px; letter-spacing: -0.02em; }
+    .ver-tag {
+      font-size: 11px; color: var(--text-muted); padding: 1px 6px;
+      border: 1px solid var(--border-subtle); border-radius: 4px; background: var(--bg-surface);
     }
-    .nav-links { display: flex; align-items: center; gap: 20px; font-size: 13px; color: var(--text-muted); }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 13px; color: var(--text-muted); }
     .nav-links a:hover { color: var(--text-primary); }
-    .nav-cta { display: flex; align-items: center; gap: 10px; }
+    .mast-actions { display: flex; align-items: center; gap: 8px; }
 
-    /* Buttons */
+    /* Keycaps & Buttons */
+    kbd {
+      font-size: 10.5px; padding: 2px 6px; border-radius: 4px;
+      border: 1px solid var(--border-subtle); background: var(--bg-surface);
+      color: var(--text-muted); box-shadow: 0 1px 0 var(--border-subtle);
+    }
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      border-radius: var(--radius-btn); padding: 10px 16px; font-size: 13px; font-weight: 600;
-      cursor: pointer; border: 1px solid transparent; transition: transform 120ms, filter 120ms;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border-radius: var(--radius-btn); padding: 9px 15px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: var(--bg-surface);
+      color: var(--text-primary); transition: transform 120ms, border-color 120ms, filter 120ms;
+      white-space: nowrap;
     }
-    .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 6px 20px rgba(99, 102, 241, 0.28); }
-    .btn-ghost { background: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary); }
-    .btn-sm { padding: 7px 12px; font-size: 12px; }
+    .btn:hover { border-color: var(--text-primary); transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent); border-color: var(--accent); color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(0.95); border-color: var(--accent); }
+    .btn-ink { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-canvas); }
+    .btn-ink:hover { filter: brightness(1.12); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
 
-    /* Hero */
-    .hero { padding: calc(var(--space-section-y) * 1.4) 0 var(--space-section-y); }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500;
-      color: #a5b4fc; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.28);
-      padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
-    }
-    .hero h1 {
-      font-size: clamp(32px, 5vw, calc(var(--font-size-h1) * 1.45));
-      line-height: 1.08; letter-spacing: -0.03em; max-width: 780px; margin-bottom: 18px;
-    }
-    .hero p.lead { color: var(--text-muted); font-size: 17px; max-width: 620px; margin-bottom: 28px; }
-    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 22px; }
-    .cmd-pill {
-      display: inline-flex; align-items: center; gap: 10px;
-      background: var(--bg-surface); border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-btn); padding: 8px 12px; font-size: 12px; color: var(--text-muted);
-    }
-    .cmd-pill code { color: var(--text-primary); }
-    .copy-mini {
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle); color: var(--text-primary);
-      border-radius: 5px; padding: 3px 8px; font-size: 11px; cursor: pointer;
-    }
-    .copy-mini:hover { background: rgba(255,255,255,0.12); }
-
-    /* Sections */
-    section.sec { padding: var(--space-section-y) 0; border-top: 1px solid var(--border-subtle); }
-    .sec-head { margin-bottom: 26px; max-width: 640px; }
-    .sec-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #a5b4fc; font-weight: 600; margin-bottom: 6px; }
-    .sec-head h2 { font-size: 26px; letter-spacing: -0.02em; margin-bottom: 8px; }
-    .sec-head p { color: var(--text-muted); }
-
-    /* Live Playground */
-    .playground-shell {
-      background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-subtle);
-      border-radius: calc(var(--radius-card) + 4px); padding: 20px;
-    }
-    .pg-toolbar {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-      padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--border-subtle);
-      font-size: 12px; color: var(--text-muted);
-    }
-    .pg-dots { display: flex; gap: 6px; align-items: center; }
-    .pg-dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--border-subtle); }
-    .grid {
+    /* 01 // Asymmetric Split Hero + Dock Bay */
+    .hero-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: var(--space-grid-gap);
+      grid-template-columns: minmax(0, 7fr) minmax(376px, 5fr);
+      border-bottom: 1px solid var(--border-subtle);
     }
-    .card {
+    .hero-copy {
+      padding: 56px 40px 48px;
+      border-right: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; justify-content: center; min-width: 0;
+    }
+    .eyebrow {
+      display: inline-flex; align-items: flex-start; gap: 8px;
+      font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 18px; line-height: 1.45;
+    }
+    .eyebrow-sq { width: 7px; height: 7px; background: var(--accent); display: inline-block; flex-shrink: 0; margin-top: 4px; }
+    .hero-copy h1 {
+      font-size: clamp(34px, var(--font-size-h1), 64px);
+      font-weight: 600; line-height: 1.03; letter-spacing: -0.038em;
+      max-width: 15ch; margin-bottom: 18px;
+    }
+    .hero-copy p.lead {
+      color: var(--text-muted); font-size: 16px; max-width: 52ch; margin-bottom: 26px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 22px; }
+    .cmd-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      max-width: 560px; padding: 8px 10px; border-radius: var(--radius-btn);
+      background: var(--bg-surface); border: 1px solid var(--border-subtle); font-size: 12px;
+    }
+    .cmd-strip code { color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .copy-mini {
+      padding: 3px 9px; border-radius: 4px; border: 1px solid var(--border-subtle);
+      background: var(--bg-recessed); color: var(--text-primary); font-size: 11px; font-weight: 500; cursor: pointer; flex-shrink: 0;
+    }
+    .copy-mini:hover { border-color: var(--text-primary); }
+
+    /* Right Column: Drafting Grid + Dock Resting Zone */
+    .dock-bay {
+      position: relative; padding: 14px 20px;
+      background-image: radial-gradient(circle, rgba(22, 22, 20, 0.16) 1px, transparent 1px);
+      background-size: 20px 20px;
+      display: flex; flex-direction: column; justify-content: flex-start; min-height: 580px;
+    }
+    .bay-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted);
+      padding: 6px 10px; border: 1px solid var(--border-subtle); border-radius: 5px;
       background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-card);
-      padding: var(--space-card-pad);
-      display: flex; flex-direction: column; gap: 14px;
     }
-    .card h3 { font-size: 17px; letter-spacing: -0.01em; }
-    .card p { color: var(--text-muted); flex: 1; font-size: 14px; }
-    .pg-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
-    .pg-input {
-      background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary);
-      border-radius: var(--radius-btn); padding: 9px 12px; font-size: 13px; min-width: 220px; outline: none;
-    }
-    .pg-link { color: #a5b4fc; font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
-
-    /* Feature Grid */
-    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: var(--space-grid-gap); }
-    .feat-card {
+    .telemetry-strip {
+      margin-top: 20px; max-width: 560px;
       background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card); padding: 10px 12px;
+    }
+    .tel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted);
+      padding-bottom: 7px; margin-bottom: 8px; border-bottom: 1px solid var(--border-subtle);
+    }
+    .tel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; font-size: 11px; }
+    .tel-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .tel-k { color: var(--text-muted); }
+    .tel-v { color: var(--text-primary); font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+    .tel-chip { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.2); display: inline-block; }
+
+    /* Section Framing */
+    section.sec { padding: var(--space-section-y) 40px; border-bottom: 1px solid var(--border-subtle); }
+    .sec-head {
+      display: flex; flex-direction: column; align-items: flex-start;
+      gap: 8px; margin-bottom: 24px; max-width: 62ch;
+    }
+    .sec-kicker {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em;
+      color: var(--accent); font-weight: 600; margin-bottom: 6px;
+    }
+    .sec-head h2 { font-size: clamp(22px, 2.5vw, 30px); font-weight: 600; letter-spacing: -0.025em; }
+    .sec-head p { color: var(--text-muted); max-width: 52ch; font-size: 14px; }
+
+    /* 02 // Inspectable Specimen Lab */
+    .lab-frame {
+      border: 1px solid var(--border-subtle); border-radius: var(--radius-card);
+      background: var(--bg-surface); overflow: hidden;
+    }
+    .lab-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 10px 16px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-recessed);
+      font-size: 11.5px; color: var(--text-muted);
+    }
+    .lab-grid {
+      display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-grid-gap); padding: 18px;
+    }
+    .col-6 { grid-column: span 6; }
+    .col-3 { grid-column: span 3; }
+    .col-12 { grid-column: span 12; }
+
+    .card {
+      background: var(--bg-canvas); border: 1px solid var(--border-subtle);
       border-radius: var(--radius-card); padding: var(--space-card-pad);
-      display: flex; flex-direction: column; gap: 8px;
+      display: flex; flex-direction: column; gap: 12px;
     }
-    .feat-tag {
-      align-self: flex-start; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
-      color: #34d399; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25);
-      padding: 3px 8px; border-radius: 6px;
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+    .card p { color: var(--text-muted); font-size: 13.5px; flex: 1; }
+    .spec-box {
+      background: var(--bg-canvas); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card); padding: 16px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
     }
-    .feat-card h3 { font-size: 16px; }
-    .feat-card p { color: var(--text-muted); font-size: 13.5px; }
+    .spec-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+    .spec-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      padding-top: 14px; border-top: 1px solid var(--border-subtle);
+    }
+    .pg-input {
+      background: var(--bg-canvas); border: 1px solid var(--border-subtle); color: var(--text-primary);
+      border-radius: var(--radius-btn); padding: 8px 11px; font-size: 12.5px; min-width: 220px; outline: none;
+    }
+    .pg-input:focus { border-color: var(--accent); }
+    .pg-link { color: var(--accent); font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+    .grad-chip {
+      padding: 7px 12px; border-radius: var(--radius-btn); font-size: 12px; font-weight: 500; color: #fff;
+      background: linear-gradient(135deg, #161614 0%, var(--accent) 100%);
+    }
+    .alpha-chip {
+      padding: 7px 12px; border-radius: var(--radius-btn); font-size: 12px; font-weight: 500;
+      background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); color: var(--text-primary);
+    }
 
-    /* Setup Columns */
-    .setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-grid-gap); }
-    .code-block {
-      background: #080a0d; border: 1px solid var(--border-subtle); border-radius: 10px;
-      padding: 14px; font-size: 12px; color: #cbd5e1; overflow-x: auto; line-height: 1.55; margin-top: 12px;
+    /* 03 // Interactive 4-Format Diff Switcher */
+    .diff-split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px; align-items: start; }
+    .fmt-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .fmt-btn {
+      display: flex; align-items: center; justify-content: space-between; padding: 10px 12px;
+      border-radius: var(--radius-btn); border: 1px solid var(--border-subtle); background: var(--bg-surface);
+      color: var(--text-muted); font-size: 13px; font-weight: 500; cursor: pointer; text-align: left;
     }
-    ol.steps { padding-left: 18px; display: flex; flex-direction: column; gap: 8px; color: var(--text-muted); font-size: 13.5px; margin-top: 8px; }
-    ol.steps code { color: var(--text-primary); background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
-
-    footer {
-      border-top: 1px solid var(--border-subtle); padding: 28px 0 44px;
-      color: var(--text-muted); font-size: 12.5px;
+    .fmt-btn:hover { color: var(--text-primary); border-color: var(--text-muted); }
+    .fmt-btn.active { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-canvas); }
+    .origin-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px;
+      background: var(--bg-recessed); border: 1px solid var(--border-subtle); border-radius: var(--radius-btn);
     }
-    .foot-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .origin-btn {
+      padding: 6px 8px; border: none; border-radius: 4px; background: transparent;
+      color: var(--text-muted); font-size: 11.5px; font-weight: 500; cursor: pointer;
+    }
+    .origin-btn.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 
-    @media (max-width: 720px) {
-      .nav-links { display: none; }
+    .terminal-bay {
+      background: var(--bg-code); color: #eceae2; border: 1px solid var(--border-code);
+      border-radius: var(--radius-card); overflow: hidden;
+    }
+    .term-head {
+      display: flex; align-items: center; justify-content: space-between; padding: 9px 14px;
+      border-bottom: 1px solid var(--border-code); background: rgba(255,255,255,0.03);
+      font-size: 11.5px; color: #9a968c;
+    }
+    .term-pre {
+      padding: 16px; font-size: 12px; line-height: 1.6; overflow-x: auto; color: #e5e2d8; white-space: pre;
+    }
+
+    /* 04 // Numbered Architecture Index + Spec Table */
+    .arch-rows { border-top: 1px solid var(--border-subtle); margin-bottom: 32px; }
+    .arch-row {
+      display: grid; grid-template-columns: 64px minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: center;
+      padding: 20px 0; border-bottom: 1px solid var(--border-subtle);
+    }
+    .arch-num { font-size: 13px; color: var(--accent); font-weight: 600; }
+    .arch-row h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .arch-row p { color: var(--text-muted); font-size: 13.5px; }
+    .arch-schematic {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-btn);
+      padding: 10px 14px; font-size: 11.5px; color: var(--text-muted);
+      display: flex; align-items: center; justify-content: flex-start; gap: 6px 8px; flex-wrap: wrap;
+    }
+    .sch-node {
+      padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border-subtle);
+      background: var(--bg-canvas); color: var(--text-primary);
+    }
+    .spec-table {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--border-subtle); border-left: 1px solid var(--border-subtle);
+    }
+    .spec-cell {
+      padding: 14px 16px; border-right: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+    .spec-cell-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 4px; }
+    .spec-cell-v { font-size: 13px; font-weight: 500; }
+
+    /* 05 // Dual-Track Install + Grounded Dark Carbon Footer */
+    .install-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .install-box {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card); padding: 22px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .steps-list { list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; color: var(--text-muted); }
+    .steps-list li { display: flex; gap: 10px; align-items: baseline; }
+    .steps-list span.st-n { color: var(--accent); font-size: 11.5px; font-weight: 600; flex-shrink: 0; }
+    .steps-list code { background: var(--bg-recessed); color: var(--text-primary); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+    footer.foot {
+      background: var(--bg-code); color: #9a968c; padding: 28px 0 36px;
+      font-size: 12.5px;
+    }
+    .foot-inner {
+      max-width: 1260px; margin: 0 auto; padding: 0 40px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px;
+    }
+    .foot-links { display: flex; gap: 18px; }
+    .foot-links a:hover { color: #f4f2ec; }
+
+    @media (max-width: 1080px) {
+      .hero-grid { grid-template-columns: minmax(0, 1fr); }
+      .hero-copy { border-right: none; border-bottom: none; padding: 36px 20px; }
+      .dock-bay { display: none; }
+      .diff-split, .install-grid { grid-template-columns: minmax(0, 1fr); }
+      .diff-split > *, .install-box, .terminal-bay, .lab-frame { min-width: 0; }
+      footer.foot { padding-bottom: 68px; }
+    }
+    @media (max-width: 780px) {
+      .masthead-inner { padding: 0 14px; gap: 8px; }
+      .brand .ver-tag, #mastToggleBtn kbd, .nav-links { display: none; }
+      section.sec { padding: 36px 18px; }
+      .col-6, .col-3 { grid-column: span 12; }
+      .tel-grid { grid-template-columns: minmax(0, 1fr); }
+      .cmd-strip code { white-space: normal; word-break: break-word; line-height: 1.45; }
+      .pg-input { min-width: 0; width: 100%; }
+      .arch-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .spec-table { grid-template-columns: minmax(0, 1fr); }
+      footer.foot { padding: 24px 18px 72px; }
+      .foot-inner { padding: 0; }
+    }
+    @media (max-width: 420px) {
+      .mast-ext-btn { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="ambient"></div>
-
-  <header class="nav">
-    <div class="nav-inner">
+  <header class="masthead">
+    <div class="masthead-inner">
       <a class="brand" href="#">
-        <span class="brand-dot"></span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="0.75" y="0.75" width="22.5" height="22.5" rx="6" fill="#0C0D10" stroke="#2B2A27" stroke-width="1.5" />
+          <path d="M4.5 16.5V7.5A3 3 0 0 1 7.5 4.5H16.5" stroke="#8E8B82" stroke-width="3" stroke-linecap="round" />
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M12 9H18A3 3 0 0 1 21 12V18A3 3 0 0 1 18 21H12A3 3 0 0 1 9 18V12A3 3 0 0 1 12 9ZM13.5 12A1.5 1.5 0 0 0 12 13.5V16.5A1.5 1.5 0 0 0 13.5 18H16.5A1.5 1.5 0 0 0 18 16.5V13.5A1.5 1.5 0 0 0 16.5 12H13.5Z" fill="#F4F2EC" />
+          <rect x="13.5" y="13.5" width="3" height="3" rx="1.5" fill="#F05A2B" />
+        </svg>
         <span>Design Control Dock</span>
-        <span class="ver-badge">v4</span>
+        <span class="ver-tag mono">v4 · MIT</span>
       </a>
+
       <nav class="nav-links">
-        <a href="#playground">Live Playground</a>
-        <a href="#features">Features</a>
+        <a href="#workbench">Workbench</a>
+        <a href="#diff-switcher">4-Format Diff</a>
+        <a href="#architecture">Architecture</a>
         <a href="#install">Install</a>
-        <a href="https://github.com/npc-chris/design-control-dock" target="_blank" rel="noreferrer">GitHub</a>
       </nav>
-      <div class="nav-cta">
-        <a class="btn btn-ghost btn-sm" href="./design-control-dock-extension.zip" download>Extension .zip</a>
+
+      <div class="mast-actions">
+        <button class="btn btn-sm" id="mastToggleBtn" type="button" title="Toggle live Control Dock">
+          Dock <kbd>Ctrl+Shift+D</kbd>
+        </button>
+        <a class="btn btn-ink btn-sm mast-ext-btn" href="./design-control-dock-extension.zip" download>Extension .zip</a>
       </div>
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="hero">
-      <div class="eyebrow">Open-Source · Zero Dependencies · Chrome &amp; Perplexity Comet</div>
-      <h1>Tweak any live webpage like Claude Design. Export straight to code.</h1>
-      <p class="lead">
-        A floating Shadow DOM control dock that discovers active CSS tokens and live DOM styles on any site,
-        gives you Figma-grade scrub controls, and exports clean CSS, Tailwind, W3C DTCG JSON, or AI handoffs.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="./design-control-dock-extension.zip" download>Download Extension (.zip)</a>
-        <a class="btn btn-ghost" href="#playground">Try Live Dock Below ↓</a>
-        <a class="btn btn-ghost" href="https://github.com/npc-chris/design-control-dock" target="_blank" rel="noreferrer">Star on GitHub</a>
+  <div class="shell">
+    <!-- 01 // Asymmetric Split Hero + Live Dock Bay -->
+    <section class="hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow mono">
+          <span class="eyebrow-sq"></span>
+          <span>Open-Source Browser Instrument · Zero Dependencies</span>
+        </div>
+        <h1>Edit live DOM &amp; CSS tokens. Export production diffs.</h1>
+        <p class="lead">
+          A floating Shadow DOM control dock that discovers active CSS variables and live computed styles on any webpage, gives you Figma-grade scrub controls, and syncs structured code diffs back to your repository.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="./design-control-dock-extension.zip" download>Download Extension (.zip)</a>
+          <button class="btn" id="heroToggleBtn" type="button">Toggle Live Dock</button>
+          <a class="btn" href="https://github.com/npc-chris/design-control-dock" target="_blank" rel="noreferrer">GitHub ↗</a>
+        </div>
+        <div class="cmd-strip mono">
+          <code>git clone https://github.com/npc-chris/design-control-dock.git &amp;&amp; node sync-server.mjs</code>
+          <button class="copy-mini" id="copyCliBtn" type="button">Copy</button>
+        </div>
+
+        <div class="telemetry-strip">
+          <div class="tel-head mono">
+            <span>Live Calibration Telemetry</span>
+            <span style="color:var(--signal-ok);">● 60fps :root</span>
+          </div>
+          <div class="tel-grid mono">
+            <div class="tel-item"><span class="tel-k">--bg-canvas</span><span class="tel-v"><i class="tel-chip" id="chipBg"></i><span id="valBg">#f4f2ec</span></span></div>
+            <div class="tel-item"><span class="tel-k">--accent</span><span class="tel-v"><i class="tel-chip" id="chipAcc"></i><span id="valAcc">#c9330c</span></span></div>
+            <div class="tel-item"><span class="tel-k">--radius-card</span><span class="tel-v" id="valRad">6px</span></div>
+            <div class="tel-item"><span class="tel-k">--space-card-pad</span><span class="tel-v" id="valPad">20px</span></div>
+          </div>
+        </div>
       </div>
-      <div class="cmd-pill">
-        <code>git clone https://github.com/npc-chris/design-control-dock.git &amp;&amp; node sync-server.mjs</code>
-        <button class="copy-mini" id="copyCliBtn" type="button">Copy</button>
+
+      <aside class="dock-bay" aria-label="Live Calibration Bay">
+        <div class="bay-topbar mono">
+          <span>00 // Live Instrument Bay</span>
+          <span style="color:var(--accent);">352px · Active ↘</span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 02 // Inspectable Specimen Lab -->
+    <section class="sec" id="workbench">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker mono">01 // Inspectable Specimen Lab</div>
+          <h2>Every format in the dock is live on this canvas</h2>
+        </div>
+        <p>Click <strong>Pick</strong> to inspect any specimen, <strong>Double-click</strong> leaf copy to edit inline, or drop a <strong>Note</strong> pin for AI handoff.</p>
+      </div>
+
+      <div class="lab-frame">
+        <div class="lab-bar mono">
+          <span>SPECIMEN MATRIX · CONTAINER / SVG / MEDIA / INTERACTIVE</span>
+          <span>Toggle dock anytime: <kbd>Ctrl+Shift+D</kbd></span>
+        </div>
+
+        <div class="lab-grid">
+          <article class="card col-6">
+            <div class="card-top">
+              <h3>Layout &amp; Token Card</h3>
+              <span class="ver-tag mono">flex / pad / radius</span>
+            </div>
+            <p>Adjust <code>--accent</code>, <code>--radius-card</code>, or <code>--space-card-pad</code> in Tokens—or pick these buttons with <strong>Apply to all</strong> checked.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary" type="button">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v6M5 8h6"/></svg>
+                Primary Action
+              </button>
+              <button class="btn" type="button">Secondary CTA</button>
+            </div>
+          </article>
+
+          <div class="spec-box col-3">
+            <span class="spec-lbl mono">Vector Specimen (&lt;svg&gt;)</span>
+            <svg width="72" height="72" viewBox="0 0 72 72" fill="none" style="align-self:center;">
+              <rect x="6" y="6" width="60" height="60" rx="10" stroke="#161614" stroke-width="2" />
+              <circle cx="36" cy="36" r="16" stroke="#c9330c" stroke-width="2.5" fill="rgba(201,51,12,0.12)" />
+              <path d="M36 12v48M12 36h48" stroke="#636058" stroke-width="1.5" stroke-dasharray="3 3" />
+            </svg>
+            <span class="mono" style="font-size:11px;color:var(--text-muted);">Pick to tune fill, stroke, stroke-width</span>
+          </div>
+
+          <div class="spec-box col-3">
+            <span class="spec-lbl mono">Media Specimen (&lt;img&gt;)</span>
+            <img
+              alt="Geometric Calibration Blueprint"
+              style="width:100%;height:auto;aspect-ratio:2 / 1;object-fit:cover;border-radius:4px;border:1px solid var(--border-subtle);"
+              src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='160' viewBox='0 0 320 160'%3E%3Crect width='320' height='160' fill='%23141413'/%3E%3Cpath d='M0 40h320M0 80h320M0 120h320M80 0v160M160 0v160M240 0v160' stroke='%232b2a27' stroke-width='1'/%3E%3Ccircle cx='160' cy='80' r='36' stroke='%23f05a2b' stroke-width='2' fill='none'/%3E%3Crect x='142' y='62' width='36' height='36' rx='6' stroke='%23f4f2ec' stroke-width='2' fill='none'/%3E%3C/svg%3E"
+            />
+            <span class="mono" style="font-size:11px;color:var(--text-muted);">Pick to tune object-fit, aspect</span>
+          </div>
+
+          <div class="col-12 spec-strip">
+            <input class="pg-input" type="text" placeholder="Pick to edit input placeholder..." />
+            <a class="pg-link" href="#install">Pick link <span>to test parent ↑</span></a>
+            <span class="grad-chip">Gradient (test Clear BG)</span>
+            <span class="alpha-chip">Alpha Tint (test checkerboard)</span>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="sec" id="playground">
+    <!-- 03 // Interactive 4-Format Diff Switcher -->
+    <section class="sec" id="diff-switcher">
       <div class="sec-head">
-        <div class="sec-kicker">Interactive Sandbox</div>
-        <h2>The dock is live right now in the bottom-right corner</h2>
-        <p>Move sliders in the <strong>Tokens</strong> tab to restyle this entire page at 60fps, or click <strong>Pick</strong> / <strong>Note</strong> to inspect the playground elements below.</p>
+        <div>
+          <div class="sec-kicker mono">02 // Handoff &amp; Code Diff</div>
+          <h2>Four structured exports. Zero DevTools guesswork.</h2>
+        </div>
+        <p>Every slider drag and element override compiles into clean code—synced directly locally or isolated to <code>captures/</code> on public sites.</p>
       </div>
 
-      <div class="playground-shell">
-        <div class="pg-toolbar">
-          <div class="pg-dots"><span></span><span></span><span></span><strong style="margin-left:6px;color:var(--text-primary);">Live Playground Canvas</strong></div>
-          <span>Press <code>Ctrl+Shift+D</code> to toggle the dock</span>
+      <div class="diff-split">
+        <div>
+          <div class="fmt-list" id="fmtTabs">
+            <button class="fmt-btn active" data-fmt="ai-handoff" type="button"><span>AI Handoff (MD + Diff)</span><span class="mono">handoff.md</span></button>
+            <button class="fmt-btn" data-fmt="css-patch" type="button"><span>CSS Patch</span><span class="mono">overrides.css</span></button>
+            <button class="fmt-btn" data-fmt="tailwind" type="button"><span>Tailwind Hints</span><span class="mono">v3 / v4</span></button>
+            <button class="fmt-btn" data-fmt="dtcg-json" type="button"><span>W3C DTCG JSON</span><span class="mono">$value / $type</span></button>
+          </div>
+          <div class="origin-switch">
+            <button class="origin-btn active" data-org="local" type="button">Localhost Sync</button>
+            <button class="origin-btn" data-org="public" type="button">Public Capture</button>
+          </div>
         </div>
 
-        <div class="grid">
-          <article class="card">
-            <h3>Unified Token Engine</h3>
-            <p>Adjust <code>--accent</code>, <code>--radius-card</code>, or <code>--space-card-pad</code> in Tokens, or scan zero-var sites via Computed Live Tokens.</p>
-            <button class="btn btn-primary" type="button" style="align-self:flex-start;">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v6M5 8h6"/></svg>
-              Primary Action
-            </button>
-          </article>
-
-          <article class="card">
-            <h3>Format-Aware Inspector</h3>
-            <p>Pick a card for Layout (Flex/Grid), a button for Colors/Pad X/Y, an SVG for Fill/Stroke, or double-click any leaf text to edit copy inline.</p>
-            <button class="btn btn-ghost" type="button" style="align-self:flex-start;">Inspect Element</button>
-          </article>
-
-          <article class="card">
-            <h3>4-Format AI Handoff</h3>
-            <p>Drop numbered <strong>Notes</strong> on components, then click <strong>Copy Handoff</strong> as Markdown Diff, CSS Patch, Tailwind Hints, or DTCG JSON.</p>
-            <button class="btn btn-primary" type="button" style="align-self:flex-start;">Export Diff</button>
-          </article>
-        </div>
-
-        <div class="pg-row">
-          <input class="pg-input" type="text" placeholder="Pick this input to edit placeholder..." />
-          <a class="pg-link" href="#install">Pick this link <span>to test parent ↑</span></a>
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" title="Pick this SVG to edit stroke/fill">
-            <polygon points="12 2 15 8.5 22 9.3 17 14 18.5 21 12 17.5 5.5 21 7 14 2 9.3 9 8.5 12 2" />
-          </svg>
+        <div class="terminal-bay">
+          <div class="term-head mono">
+            <span id="diffFileTitle">handoff.md (fromServer: true)</span>
+            <button class="copy-mini" id="copyDiffBtn" type="button" style="background:#23221f;color:#eceae2;border-color:#3a3833;">Copy Output</button>
+          </div>
+          <pre class="term-pre mono" id="diffOutput"></pre>
         </div>
       </div>
     </section>
 
-    <section class="sec" id="features">
+    <!-- 04 // Numbered Architecture Index + Technical Spec Table -->
+    <section class="sec" id="architecture">
       <div class="sec-head">
-        <div class="sec-kicker">Architecture</div>
-        <h2>Built to replace tedious DevTools nudging</h2>
+        <div>
+          <div class="sec-kicker mono">03 // Architecture &amp; Specs</div>
+          <h2>Engineered for real codebases and strict CSP sites</h2>
+        </div>
       </div>
-      <div class="feat-grid">
-        <article class="feat-card">
-          <span class="feat-tag">Tokens</span>
-          <h3>Works Even Without CSS Vars</h3>
-          <p>Automatically extracts live DOM colors, font sizes, radii, and spacing on Tailwind or plain HTML sites and mutates matching nodes at 60fps via lazy <code>[data-dcd]</code> rules.</p>
-        </article>
-        <article class="feat-card">
-          <span class="feat-tag">CSSOM</span>
-          <h3>Consumer-Ranked Variables</h3>
-          <p>Walks nested CSS rules, <code>@media</code>/<code>@supports</code>, and non-<code>:root</code> theme scopes, surfacing variables actually consumed on screen while hiding unused noise.</p>
-        </article>
-        <article class="feat-card">
-          <span class="feat-tag">Inspector</span>
-          <h3>Multi-Format Element Tools</h3>
-          <p>Adapts to containers (Flex/Grid), text (line-height, tracking, mixed-node copy), media (<code>object-fit</code>, <code>aspect-ratio</code>), SVGs, and transparent/gradient fills.</p>
-        </article>
-        <article class="feat-card">
-          <span class="feat-tag">Precision</span>
-          <h3>Figma-Style Scrub Controls</h3>
-          <p>28px drag-scrub cells with zero-origin bipolar bars, Shift fine-scrubbing, 3px hairline sliders, and single-line checkerboard color capsules.</p>
-        </article>
-        <article class="feat-card">
-          <span class="feat-tag">Safety</span>
-          <h3>Deterministic Reset &amp; Undo</h3>
-          <p>Coalesced <code>Ctrl+Z</code> gesture Undo and a Snapshot Map Reset that cleanly restores inline styles, attributes, text nodes, and DOM tags.</p>
-        </article>
-        <article class="feat-card">
-          <span class="feat-tag">Workflow</span>
-          <h3>Local Sync &amp; Isolated Captures</h3>
-          <p>Syncs directly to <code>tokens.css</code>, <code>overrides.css</code>, and <code>handoff.md</code> locally—and isolates public site tweaks under <code>captures/</code>.</p>
-        </article>
+
+      <div class="arch-rows">
+        <div class="arch-row">
+          <span class="arch-num mono">01 //</span>
+          <div>
+            <h3>Unified 3-Source Token Engine</h3>
+            <p>Works on Tailwind, CSS Modules, and Notion alike—combining server tokens, consumer-ranked CSS variables, and 60fps computed DOM tokens.</p>
+          </div>
+          <div class="arch-schematic mono">
+            <span class="sch-node">tokens.json</span> → <span class="sch-node">CSSOM var() Rank</span> → <span class="sch-node">[data-dcd] 60fps</span>
+          </div>
+        </div>
+
+        <div class="arch-row">
+          <span class="arch-num mono">02 //</span>
+          <div>
+            <h3>Figma-Caliber Scrub Ergonomics</h3>
+            <p>28px horizontal drag-scrub cells with zero-origin bipolar bars, Shift fine-stepping, 3px hairline sliders, and checkerboard alpha capsules.</p>
+          </div>
+          <div class="arch-schematic mono">
+            <span class="sch-node">Drag ew-resize</span> · <span class="sch-node">Shift 0.2×</span> · <span class="sch-node">Click to type</span>
+          </div>
+        </div>
+
+        <div class="arch-row">
+          <span class="arch-num mono">03 //</span>
+          <div>
+            <h3>Deterministic Snapshot Reset &amp; Undo</h3>
+            <p>Coalesced <code>gestureSeq</code> history merges drags into single <code>Ctrl+Z</code> steps, while an iterable Snapshot Map restores pristine DOM state.</p>
+          </div>
+          <div class="arch-schematic mono">
+            <span class="sch-node">Snapshot Map</span> → <span class="sch-node">gestureSeq Undo</span> → <span class="sch-node">Clean Restore</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec-table">
+        <div class="spec-cell"><div class="spec-cell-k mono">Runtime</div><div class="spec-cell-v">Zero Dependencies · Shadow DOM ES6</div></div>
+        <div class="spec-cell"><div class="spec-cell-k mono">Packaging</div><div class="spec-cell-v">Single dock.js + MV3 Chrome/Comet Ext</div></div>
+        <div class="spec-cell"><div class="spec-cell-k mono">Shortcuts</div><div class="spec-cell-v mono">Ctrl+Shift+D · Ctrl+Z · Shift+Drag</div></div>
+        <div class="spec-cell"><div class="spec-cell-k mono">Token Discovery</div><div class="spec-cell-v">tokens.json + CSSOM AST + Computed DOM</div></div>
+        <div class="spec-cell"><div class="spec-cell-k mono">Export Formats</div><div class="spec-cell-v">Markdown Diff · CSS · Tailwind · DTCG JSON</div></div>
+        <div class="spec-cell"><div class="spec-cell-k mono">Local Sync</div><div class="spec-cell-v mono">tokens.css · overrides.css · captures/</div></div>
       </div>
     </section>
 
-    <section class="sec" id="install">
+    <!-- 05 // Dual-Track Install -->
+    <section class="sec" id="install" style="border-bottom:none;">
       <div class="sec-head">
-        <div class="sec-kicker">Setup</div>
-        <h2>Use on public sites or in your local codebase</h2>
-      </div>
-      <div class="setup-grid">
-        <div class="card">
-          <h3>1. Chrome / Perplexity Comet Extension</h3>
-          <ol class="steps">
-            <li>Download <a href="./design-control-dock-extension.zip" download style="color:#a5b4fc;text-decoration:underline;">design-control-dock-extension.zip</a> and unzip it (or clone the repo).</li>
-            <li>Open <code>chrome://extensions</code> and enable <strong>Developer mode</strong>.</li>
-            <li>Click <strong>Load unpacked</strong> and select the <code>extension/</code> folder.</li>
-            <li>Click the toolbar icon on any website (Notion, Figma previews, localhost) to toggle the dock.</li>
-          </ol>
+        <div>
+          <div class="sec-kicker mono">04 // Installation</div>
+          <h2>Drop into Chrome, Perplexity Comet, or localhost</h2>
         </div>
-        <div class="card">
-          <h3>2. Local Two-Way Code Sync</h3>
-          <p>Run the zero-dependency Node.js server to sync changes directly into CSS files on disk:</p>
-          <pre class="code-block">git clone https://github.com/npc-chris/design-control-dock.git
+      </div>
+
+      <div class="install-grid">
+        <div class="install-box">
+          <h3>Extension (Public Sites + Any Tab)</h3>
+          <ul class="steps-list">
+            <li><span class="st-n mono">01</span><span>Download <a href="./design-control-dock-extension.zip" download style="color:var(--accent);text-decoration:underline;">design-control-dock-extension.zip</a> and unzip it.</span></li>
+            <li><span class="st-n mono">02</span><span>Open <code>chrome://extensions</code> and enable <strong>Developer mode</strong>.</span></li>
+            <li><span class="st-n mono">03</span><span>Click <strong>Load unpacked</strong> and select the <code>extension/</code> directory.</span></li>
+            <li><span class="st-n mono">04</span><span>Click the toolbar icon on Notion, Vercel previews, or local apps.</span></li>
+          </ul>
+          <div style="margin-top:auto;padding-top:6px;">
+            <a class="btn btn-primary" href="./design-control-dock-extension.zip" download>Download Extension (.zip)</a>
+          </div>
+        </div>
+
+        <div class="install-box">
+          <h3>Local Two-Way Sync Server</h3>
+          <p style="color:var(--text-muted);font-size:13.5px;">Run the zero-dependency Node.js server to sync token &amp; element edits straight to disk:</p>
+          <div class="terminal-bay">
+            <div class="term-head mono">
+              <span>terminal / html</span>
+              <button class="copy-mini" id="copyScriptBtn" type="button" style="background:#23221f;color:#eceae2;border-color:#3a3833;">Copy &lt;script&gt;</button>
+            </div>
+            <pre class="term-pre mono">git clone https://github.com/npc-chris/design-control-dock.git
 cd design-control-dock
 node sync-server.mjs
 
-# Drop into any local app:
 &lt;script src="http://127.0.0.1:4321/dock.js" defer&gt;&lt;/script&gt;</pre>
+          </div>
         </div>
       </div>
     </section>
-  </main>
+  </div>
 
-  <footer>
-    <div class="wrap foot-inner">
-      <span>Design Control Dock · MIT License</span>
-      <span>Built for Antigravity, Mesurer &amp; Perplexity Comet</span>
+  <footer class="foot">
+    <div class="foot-inner">
+      <span class="mono">Design Control Dock v4 · MIT License</span>
+      <div class="foot-links">
+        <a href="https://github.com/npc-chris/design-control-dock" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="./design-control-dock-extension.zip" download>Extension .zip</a>
+        <span>Built for Antigravity, Mesurer &amp; Perplexity Comet</span>
+      </div>
     </div>
   </footer>
 
   <script>
-    document.getElementById("copyCliBtn")?.addEventListener("click", async (e) => {
-      await navigator.clipboard.writeText("git clone https://github.com/npc-chris/design-control-dock.git && node sync-server.mjs");
-      e.target.textContent = "Copied!";
-      setTimeout(() => { e.target.textContent = "Copy"; }, 1800);
+    // Toggle dock via header & hero CTAs
+    const toggleDock = () => window.dispatchEvent(new CustomEvent("design-dock:toggle"));
+    document.getElementById("mastToggleBtn")?.addEventListener("click", toggleDock);
+    document.getElementById("heroToggleBtn")?.addEventListener("click", toggleDock);
+
+    // Copy CLI & script snippets
+    const copyFeedback = async (btn, text) => {
+      const prev = btn.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "Copied ✓";
+      } catch {
+        btn.textContent = "Copy blocked";
+      }
+      setTimeout(() => { btn.textContent = prev; }, 1600);
+    };
+    document.getElementById("copyCliBtn")?.addEventListener("click", (e) =>
+      copyFeedback(e.currentTarget, "git clone https://github.com/npc-chris/design-control-dock.git && node sync-server.mjs")
+    );
+    document.getElementById("copyScriptBtn")?.addEventListener("click", (e) =>
+      copyFeedback(e.currentTarget, '<script src="http://127.0.0.1:4321/dock.js" defer><\/script>')
+    );
+
+    // Live Calibration Telemetry + Live 4-Format Diff Switcher
+    let activeFmt = "ai-handoff";
+    let activeOrg = "local";
+
+    const readRootTokens = () => {
+      const cs = getComputedStyle(document.documentElement);
+      return {
+        bg: cs.getPropertyValue("--bg-canvas").trim() || "#f4f2ec",
+        acc: cs.getPropertyValue("--accent").trim() || "#c9330c",
+        rad: cs.getPropertyValue("--radius-card").trim() || "6px",
+        pad: cs.getPropertyValue("--space-card-pad").trim() || "20px",
+      };
+    };
+
+    const DIFF_TITLES = {
+      local: {
+        "ai-handoff": "handoff.md (fromServer: true)",
+        "css-patch": "tokens.css + overrides.css (fromServer: true)",
+        "tailwind": "tailwind-hints.md (clipboard export)",
+        "dtcg-json": "tokens.dtcg.json (clipboard export)",
+      },
+      public: {
+        "ai-handoff": "captures/www.notion.com-handoff.md (isolated)",
+        "css-patch": "captures/www.notion.com-patch.css (isolated)",
+        "tailwind": "tailwind-hints.md (clipboard export)",
+        "dtcg-json": "tokens.dtcg.json (clipboard export)",
+      },
+    };
+
+    const renderDiffPreview = () => {
+      const t = readRootTokens();
+      const titleEl = document.getElementById("diffFileTitle");
+      const outEl = document.getElementById("diffOutput");
+      titleEl.textContent = (DIFF_TITLES[activeOrg] && DIFF_TITLES[activeOrg][activeFmt]) || "handoff.md";
+
+      if (activeFmt === "ai-handoff") {
+        outEl.textContent = [
+          "# Design Control Dock Handoff",
+          `Source: ${activeOrg === "local" ? "http://127.0.0.1:4321/" : "https://www.notion.com/"}`,
+          "",
+          "## Modified CSS Tokens",
+          "```css",
+          ":root {",
+          `  --accent: ${t.acc}; /* live synced */`,
+          `  --radius-card: ${t.rad};`,
+          `  --space-card-pad: ${t.pad};`,
+          "}",
+          "```",
+          "",
+          "## Element Overrides",
+          "- `button.btn` *(apply to all matching)*:",
+          `  - \`padding-inline: 20px; border-radius: ${t.rad};\``,
+          "",
+          "## Pinned Notes",
+          "- **#1** (`article.card > h3`): Tighten letter-spacing on desktop",
+        ].join("\n");
+      } else if (activeFmt === "css-patch") {
+        outEl.textContent = [
+          ":root {",
+          `  --bg-canvas: ${t.bg};`,
+          `  --accent: ${t.acc};`,
+          `  --radius-card: ${t.rad};`,
+          `  --space-card-pad: ${t.pad};`,
+          "}",
+          "",
+          "/* apply to all matching */",
+          "button.btn {",
+          "  padding-inline: 20px;",
+          `  border-radius: ${t.rad};`,
+          "}",
+        ].join("\n");
+      } else if (activeFmt === "tailwind") {
+        outEl.textContent = [
+          "# Tailwind Utility Hints",
+          "",
+          "## Modified Theme Variables",
+          "@theme {",
+          `  --accent: ${t.acc};`,
+          `  --radius-card: ${t.rad};`,
+          "}",
+          "",
+          "## Element Class Hints",
+          `- button.btn (all matching): px-5 rounded-[${t.rad}]`,
+        ].join("\n");
+      } else {
+        outEl.textContent = JSON.stringify({
+          tokens: {
+            "bg-canvas": { "$value": t.bg, "$type": "color" },
+            "accent": { "$value": t.acc, "$type": "color" },
+            "radius-card": { "$value": t.rad, "$type": "dimension" },
+          },
+          overrides: {
+            "button.btn": { applyAll: true, styles: { "padding-inline": "20px", "border-radius": t.rad } },
+          },
+        }, null, 2);
+      }
+    };
+
+    const syncTelemetry = () => {
+      const t = readRootTokens();
+      document.getElementById("valBg").textContent = t.bg;
+      document.getElementById("chipBg").style.background = t.bg;
+      document.getElementById("valAcc").textContent = t.acc;
+      document.getElementById("chipAcc").style.background = t.acc;
+      document.getElementById("valRad").textContent = t.rad;
+      document.getElementById("valPad").textContent = t.pad;
+      renderDiffPreview();
+    };
+
+    new MutationObserver(syncTelemetry).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+    window.addEventListener("design-dock:tokens-changed", syncTelemetry);
+    syncTelemetry();
+
+    document.querySelectorAll("#fmtTabs .fmt-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#fmtTabs .fmt-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        activeFmt = b.dataset.fmt;
+        renderDiffPreview();
+      });
     });
+    document.querySelectorAll(".origin-switch .origin-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".origin-switch .origin-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        activeOrg = b.dataset.org;
+        renderDiffPreview();
+      });
+    });
+    document.getElementById("copyDiffBtn")?.addEventListener("click", (e) =>
+      copyFeedback(e.currentTarget, document.getElementById("diffOutput").textContent)
+    );
   </script>
   <script src="./dock.js" defer></script>
 </body>
