@@ -52,6 +52,7 @@
     reset: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.4-3.7L2.5 6"/><path d="M2.5 2.5V6H6"/></svg>`,
     collapse: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 5.5L8 10l4.5-4.5"/></svg>`,
     expand: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 10.5L8 6l4.5 4.5"/></svg>`,
+    check: `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.3 2.3L9.5 3.5"/></svg>`,
     search: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>`,
     chev: `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5l3 3 3-3"/></svg>`,
     rescan: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M13.5 8a5.5 5.5 0 0 1-9.4 3.9M2.5 8a5.5 5.5 0 0 1 9.4-3.9"/><path d="M12 1.5v3h-3M4 14.5v-3h3"/></svg>`,
@@ -918,22 +919,24 @@
         border: 1px solid rgba(255, 255, 255, 0.105); border-radius: 14px;
         box-shadow: 0 24px 64px rgba(0,0,0,0.74), 0 0 0 1px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.09);
         backdrop-filter: blur(20px) saturate(115%);
-        font-size: 12px; overflow: hidden;
+        font-size: 12px; overflow: visible;
       }
       @media (max-width: 480px) {
         .dock { bottom: 10px; right: 10px; max-width: calc(100vw - 20px); }
       }
       .dock.collapsed { width: auto; }
-      .dock.collapsed .body, .dock.collapsed .tabs, .dock.collapsed .format-bar,
+      .dock.collapsed .body, .dock.collapsed .tabs,
       .dock.collapsed .footer, .dock.collapsed .status,
+      .dock.collapsed .export-menu,
       .dock.collapsed .header-actions > :not(#collapseBtn) { display: none; }
 
       .header {
         display: flex; align-items: center; justify-content: space-between; gap: 8px;
         padding: 9px 11px; border-bottom: 1px solid var(--dk-border);
+        border-radius: 13px 13px 0 0;
         background: rgba(255, 255, 255, 0.018); cursor: grab; user-select: none; flex-shrink: 0;
       }
-      .dock.collapsed .header { border-bottom: none; padding: 7px 10px; }
+      .dock.collapsed .header { border-bottom: none; padding: 7px 10px; border-radius: 13px; }
       .header:active { cursor: grabbing; }
       .title { font-weight: 600; font-size: 12px; letter-spacing: -0.015em; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
       .header-actions { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
@@ -1031,6 +1034,28 @@
         color: #e5e2d8; font-size: 11px; display: flex; align-items: center; gap: 5px;
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
       }
+      .empty-state {
+        display: flex; flex-direction: column; gap: 9px;
+        padding: 11px 12px; border-radius: 9px;
+        background: var(--dk-surface); border: 1px solid var(--dk-border);
+        color: var(--dk-muted); font-size: 11.5px; line-height: 1.55; white-space: normal;
+      }
+      .empty-lead { margin: 0; display: block; color: #c7c3b8; white-space: normal; }
+      .empty-tip {
+        margin: 0; display: block; padding: 7px 9px; border-radius: 7px;
+        background: var(--dk-recessed); border: 1px solid var(--dk-border);
+        border-left: 2px solid var(--dk-accent-border);
+        color: var(--dk-muted); font-size: 11px; line-height: 1.5; white-space: normal;
+      }
+      .empty-tip-lbl { color: var(--dk-text); font-weight: 600; margin-right: 4px; }
+      .kbd-inline {
+        display: inline-block; padding: 0 5px; margin: 0 1px; border-radius: 4px;
+        background: rgba(255, 255, 255, 0.075); border: 1px solid var(--dk-border-strong);
+        color: var(--dk-text); font-size: 10.5px; font-weight: 600; line-height: 1.5;
+        vertical-align: baseline; white-space: nowrap;
+      }
+      .kbd-inline.pick { background: var(--dk-accent-soft); border-color: var(--dk-accent-border); color: var(--dk-accent-text); }
+      .kbd-inline.note { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.42); color: #fde68a; }
       .mod-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dk-mod); box-shadow: 0 0 6px rgba(240, 90, 43, 0.55); flex-shrink: 0; }
       .val-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 52%; flex-shrink: 0; }
       .val-pill {
@@ -1185,20 +1210,14 @@
       .comment-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 10.5px; color: #fcd34d; }
       .comment-sel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-family: ui-monospace, monospace; }
 
-      .format-bar {
-        display: flex; align-items: center; justify-content: space-between; gap: 8px;
-        padding: 7px 11px 0; background: rgba(7, 8, 10, 0.65); border-top: 1px solid var(--dk-border); flex-shrink: 0;
+      .footer {
+        position: relative; display: flex; align-items: center; gap: 6px;
+        padding: 7px 11px 9px;
+        background: rgba(7, 8, 10, 0.65);
+        border-top: 1px solid var(--dk-border);
+        border-radius: 0 0 13px 13px;
+        flex-shrink: 0;
       }
-      .format-bar span { font-size: 10.5px; color: var(--dk-muted); white-space: nowrap; }
-      .format-bar select {
-        -webkit-appearance: none; appearance: none; flex: 1; height: 26px; padding: 0 24px 0 8px;
-        border-radius: 6px; background: var(--dk-surface); border: 1px solid var(--dk-border);
-        color: var(--dk-text); font-family: inherit; font-size: 11px; cursor: pointer; outline: none;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%239c988e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
-        background-repeat: no-repeat; background-position: right 7px center; background-size: 11px 11px;
-      }
-      .format-bar select option { background: #141413; color: #f4f2ec; }
-      .footer { display: flex; gap: 6px; padding: 7px 11px 9px; background: rgba(7, 8, 10, 0.65); flex-shrink: 0; }
       .btn {
         flex: 1; height: 30px; padding: 0 10px; border-radius: 7px;
         border: 1px solid var(--dk-border-strong); background: var(--dk-surface);
@@ -1206,18 +1225,92 @@
         color: var(--dk-text); font-weight: 500; font-size: 11px; cursor: pointer; transition: all 120ms;
       }
       .btn:hover { background: var(--dk-surface-hover); }
-      .btn.primary {
-        background: linear-gradient(180deg, #faf9f5 0%, #e6e3da 100%);
-        border-color: rgba(244, 242, 236, 0.72); color: #0c0d10; font-weight: 600;
-        box-shadow: inset 0 1px 0 #ffffff, 0 1px 3px rgba(0, 0, 0, 0.45);
-      }
-      .btn.primary:hover { filter: brightness(1.03); }
-      .btn.primary:active { transform: translateY(0.5px); filter: brightness(0.95); }
       .btn-sm { height: 24px; padding: 0 8px; font-size: 10.5px; }
 
+      .btn.btn-sync {
+        flex: 0 1 auto; min-width: 0; padding: 0 8px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+        color: #d5d2c8;
+      }
+      .btn.btn-sync:hover { color: #fff; border-color: rgba(255, 255, 255, 0.22); }
+      .btn.btn-sync:active { transform: translateY(0.5px); }
+      .sync-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      .soon-badge {
+        flex-shrink: 0; padding: 1px 5px; border-radius: 999px;
+        background: rgba(255, 255, 255, 0.055); border: 1px solid rgba(255, 255, 255, 0.11);
+        color: var(--dk-muted); font-size: 9.5px; font-weight: 600; line-height: 1.3;
+        letter-spacing: 0.01em; white-space: nowrap;
+      }
+
+      /* Primary Titanium Split-Dropdown Capsule */
+      .export-split {
+        position: relative; flex: 1 1 0; min-width: 0; height: 30px;
+        display: flex; align-items: stretch; border-radius: 7px;
+        background: linear-gradient(180deg, #faf9f5 0%, #e6e3da 100%);
+        border: 1px solid rgba(244, 242, 236, 0.72);
+        box-shadow: inset 0 1px 0 #ffffff, 0 1px 3px rgba(0, 0, 0, 0.45);
+      }
+      .split-main, .split-toggle {
+        border: none; background: transparent; color: #0c0d10;
+        font-family: inherit; cursor: pointer; transition: background 110ms ease;
+      }
+      .split-main:hover, .split-toggle:hover { background: rgba(255, 255, 255, 0.38); }
+      .split-main:active, .split-toggle:active { background: rgba(12, 13, 16, 0.10); }
+      .split-main:focus-visible, .split-toggle:focus-visible { outline: 2px solid var(--dk-accent); outline-offset: -2px; }
+      .split-main {
+        flex: 1 1 auto; min-width: 0; padding: 0 8px; border-radius: 6px 0 0 6px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 11px; font-weight: 600; letter-spacing: -0.01em;
+      }
+      .split-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      .split-div { width: 1px; flex: 0 0 1px; margin: 4px 0; background: rgba(12, 13, 16, 0.20); pointer-events: none; }
+      .split-toggle {
+        flex: 0 0 26px; width: 26px; padding: 0; border-radius: 0 6px 6px 0;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .split-toggle svg { transition: transform 140ms ease; }
+      .export-split.open .split-toggle { background: rgba(12, 13, 16, 0.12); }
+      .export-split.open .split-toggle svg { transform: rotate(180deg); }
+
+      @keyframes dcdMenuIn {
+        from { opacity: 0; transform: translateY(4px) scale(0.98); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .export-menu {
+        position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 30;
+        min-width: 214px; max-width: calc(100vw - 32px); padding: 4px;
+        display: flex; flex-direction: column; gap: 2px; border-radius: 10px;
+        background: rgba(18, 19, 24, 0.98); border: 1px solid var(--dk-border-strong);
+        box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(18px);
+        animation: dcdMenuIn 120ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .export-menu[hidden] { display: none !important; }
+      .export-opt {
+        display: flex; align-items: center; gap: 7px; width: 100%; height: 28px; padding: 0 8px;
+        border: none; border-radius: 6px; background: transparent; color: #d5d2c8;
+        font-family: inherit; font-size: 11px; font-weight: 500; text-align: left; cursor: pointer;
+        transition: background 100ms, color 100ms;
+      }
+      .export-opt:hover, .export-opt:focus-visible { background: var(--dk-surface-hover); color: #fff; outline: none; }
+      .export-opt.active { background: var(--dk-accent-soft); color: #fff; }
+      .opt-check {
+        width: 12px; height: 12px; display: inline-flex; align-items: center; justify-content: center;
+        flex-shrink: 0; color: var(--dk-accent-text); opacity: 0;
+      }
+      .export-opt.active .opt-check { opacity: 1; }
+      .opt-label { flex: 1; min-width: 0; white-space: nowrap; }
+      .export-opt.active .opt-label { font-weight: 600; }
+      .opt-hint {
+        flex-shrink: 0; padding: 1px 5px; border-radius: 4px;
+        background: var(--dk-recessed); border: 1px solid var(--dk-border); color: var(--dk-muted);
+        font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px; letter-spacing: -0.01em;
+      }
+      .export-opt.active .opt-hint { border-color: var(--dk-accent-border); color: var(--dk-accent-text); }
+
       .status {
-        position: absolute; left: 50%; transform: translateX(-50%); bottom: 84px; z-index: 20; pointer-events: none;
-        width: max-content; max-width: calc(100% - 24px); padding: 4px 11px; border-radius: 999px;
+        position: absolute; left: 50%; transform: translateX(-50%); bottom: 54px; z-index: 20; pointer-events: none;
+        width: max-content; max-width: calc(100% - 20px); padding: 4px 11px; border-radius: 999px;
         text-align: center; font-size: 10.5px; font-weight: 500;
         background: #181816; border: 1px solid rgba(240, 90, 43, 0.45); color: #f4f2ec;
         box-shadow: 0 10px 26px rgba(0,0,0,0.72); backdrop-filter: blur(10px);
@@ -1245,22 +1338,60 @@
         <div class="tab" data-tab="comments">Notes</div>
       </div>
       <div class="body" id="body"></div>
-      <div class="format-bar">
-        <span>Export:</span>
-        <select id="formatSelect">
-          <option value="ai-handoff">AI Handoff (MD + Diff)</option>
-          <option value="css-patch">CSS Patch (.css)</option>
-          <option value="tailwind">Tailwind Hints</option>
-          <option value="dtcg-json">W3C DTCG JSON</option>
-        </select>
-      </div>
       <div class="footer">
-        <button class="btn" id="copyBtn">Copy Handoff</button>
-        <button class="btn primary" id="syncBtn">Sync to Code</button>
+        <button class="btn btn-sync" id="syncBtn" type="button" title="Sync edits to local dev server (Extension sync coming soon)">
+          <span class="sync-lbl">Sync to Code</span>
+          <span class="soon-badge">Coming Soon</span>
+        </button>
+        <div class="export-split" id="exportSplit">
+          <button class="split-main" id="copyBtn" type="button" title="Copy AI Handoff to clipboard">
+            <span class="split-lbl" id="copyBtnLabel">AI Handoff</span>
+          </button>
+          <span class="split-div" aria-hidden="true"></span>
+          <button
+            class="split-toggle"
+            id="exportMenuBtn"
+            type="button"
+            aria-label="Choose export format"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="exportMenu"
+            title="Switch export format"
+          >${SVG.chev}</button>
+          <div class="export-menu" id="exportMenu" role="menu" aria-label="Export format" hidden>
+            <button class="export-opt active" type="button" role="menuitemradio" aria-checked="true" data-fmt="ai-handoff">
+              <span class="opt-check" aria-hidden="true">${SVG.check}</span>
+              <span class="opt-label">AI Handoff</span>
+              <span class="opt-hint">.md</span>
+            </button>
+            <button class="export-opt" type="button" role="menuitemradio" aria-checked="false" data-fmt="css-patch">
+              <span class="opt-check" aria-hidden="true">${SVG.check}</span>
+              <span class="opt-label">CSS code</span>
+              <span class="opt-hint">.css</span>
+            </button>
+            <button class="export-opt" type="button" role="menuitemradio" aria-checked="false" data-fmt="tailwind">
+              <span class="opt-check" aria-hidden="true">${SVG.check}</span>
+              <span class="opt-label">Tailwind Hints</span>
+              <span class="opt-hint">@theme</span>
+            </button>
+            <button class="export-opt" type="button" role="menuitemradio" aria-checked="false" data-fmt="dtcg-json">
+              <span class="opt-check" aria-hidden="true">${SVG.check}</span>
+              <span class="opt-label">W3C DTCG JSON</span>
+              <span class="opt-hint">$value</span>
+            </button>
+          </div>
+        </div>
       </div>
       <div class="status" id="status"></div>
     </div>
   `;
+
+  const EXPORT_FORMATS = [
+    { id: "ai-handoff", label: "AI Handoff",     hint: ".md" },
+    { id: "css-patch",  label: "CSS code",       hint: ".css" },
+    { id: "tailwind",   label: "Tailwind Hints", hint: "@theme" },
+    { id: "dtcg-json",  label: "W3C DTCG JSON",  hint: "$value" },
+  ];
 
   const dockEl = shadow.getElementById("dock");
   const bodyEl = shadow.getElementById("body");
@@ -1268,18 +1399,63 @@
   const pickBtn = shadow.getElementById("pickBtn");
   const commentBtn = shadow.getElementById("commentBtn");
   const collapseBtn = shadow.getElementById("collapseBtn");
-  const formatSelect = shadow.getElementById("formatSelect");
+  const copyBtn = shadow.getElementById("copyBtn");
+  const copyBtnLabel = shadow.getElementById("copyBtnLabel");
+  const exportSplit = shadow.getElementById("exportSplit");
+  const exportMenuBtn = shadow.getElementById("exportMenuBtn");
+  const exportMenu = shadow.getElementById("exportMenu");
+  const exportOpts = Array.from(exportMenu.querySelectorAll(".export-opt"));
   const notesTab = shadow.querySelector('[data-tab="comments"]');
 
-  const setStatus = (msg, isErr = false) => {
-    statusEl.style.color = isErr ? "#fca5a5" : "#f4f2ec";
-    statusEl.style.borderColor = isErr ? "rgba(248, 113, 113, 0.52)" : "rgba(240, 90, 43, 0.48)";
-    const formatted = `${isErr ? "! " : "✓ "}${msg}`;
+  const setStatus = (msg, tone = false) => {
+    const isErr = tone === true || tone === "err";
+    const isInfo = tone === "info";
+    statusEl.style.color = isErr ? "#fca5a5" : isInfo ? "#e5e2d8" : "#f4f2ec";
+    statusEl.style.borderColor = isErr
+      ? "rgba(248, 113, 113, 0.52)"
+      : isInfo
+        ? "rgba(245, 158, 11, 0.44)"
+        : "rgba(240, 90, 43, 0.48)";
+    const formatted = isErr ? `! ${msg}` : isInfo ? msg : `✓ ${msg}`;
     statusEl.textContent = formatted;
     statusEl.title = formatted;
     setTimeout(() => { if (statusEl.textContent === formatted) { statusEl.textContent = ""; statusEl.title = ""; } }, 3200);
   };
-  formatSelect.addEventListener("change", (e) => { state.exportFormat = e.target.value; });
+
+  const getExportMeta = (id = state.exportFormat) =>
+    EXPORT_FORMATS.find((f) => f.id === id) || EXPORT_FORMATS[0];
+
+  const isExportMenuOpen = () => !exportMenu.hidden;
+
+  const setExportFormat = (fmtId) => {
+    const meta = getExportMeta(fmtId);
+    state.exportFormat = meta.id;
+    copyBtnLabel.textContent = meta.label;
+    copyBtn.title = `Copy ${meta.label} to clipboard`;
+    exportOpts.forEach((opt) => {
+      const active = opt.dataset.fmt === meta.id;
+      opt.classList.toggle("active", active);
+      opt.setAttribute("aria-checked", String(active));
+    });
+  };
+
+  const openExportMenu = (focusActive = false) => {
+    exportMenu.hidden = false;
+    exportSplit.classList.add("open");
+    exportMenuBtn.setAttribute("aria-expanded", "true");
+    if (focusActive) {
+      const activeOpt = exportOpts.find((o) => o.dataset.fmt === state.exportFormat) || exportOpts[0];
+      activeOpt?.focus();
+    }
+  };
+
+  const closeExportMenu = (returnFocus = false) => {
+    if (exportMenu.hidden) return;
+    exportMenu.hidden = true;
+    exportSplit.classList.remove("open");
+    exportMenuBtn.setAttribute("aria-expanded", "false");
+    if (returnFocus) exportMenuBtn.focus();
+  };
 
   // --- Overlays & Pins ---
   const makeBox = (border, bg) => {
@@ -1713,9 +1889,9 @@
 
     if (state.tab === "element") {
       if (!state.selectedEl || !document.contains(state.selectedEl)) {
-        bodyEl.innerHTML = `<div class="label" style="color:var(--dk-muted);white-space:normal;line-height:1.55;padding:6px 2px;">
-          Click <b>Pick</b> in the header, then select any element on the page to inspect format-aware controls.<br><br>
-          Tip: <b>Double-click</b> leaf text while Pick is active to edit copy inline.
+        bodyEl.innerHTML = `<div class="empty-state">
+          <p class="empty-lead">Click <span class="kbd-inline pick">Pick</span> in the header, then select any element on the page to inspect format-aware controls.</p>
+          <p class="empty-tip"><span class="empty-tip-lbl">Tip:</span><span class="kbd-inline">Double-click</span> leaf text while Pick is active to edit copy inline.</p>
         </div>`;
         return;
       }
@@ -2305,8 +2481,8 @@
 
     // Comments Tab
     if (state.comments.length === 0) {
-      bodyEl.innerHTML = `<div class="label" style="color:var(--dk-muted);white-space:normal;line-height:1.55;padding:6px 2px;">
-        Click <b>Note</b> in the header, then click any element on the page to drop a numbered instruction pin for AI handoff.
+      bodyEl.innerHTML = `<div class="empty-state">
+        <p class="empty-lead">Click <span class="kbd-inline note">Note</span> in the header, then click any element on the page to drop a numbered instruction pin for AI handoff.</p>
       </div>`;
       return;
     }
@@ -2467,7 +2643,9 @@
     });
 
     if (!filteredKeys.length) {
-      container.innerHTML = `<div class="label" style="color:var(--dk-muted);white-space:normal;padding:6px 0;">No matching tokens. Try clearing filters or click <b>Rescan</b>.</div>`;
+      container.innerHTML = `<div class="empty-state">
+        <p class="empty-lead">No matching tokens. Clear active filters or click <span class="kbd-inline">Rescan</span>.</p>
+      </div>`;
       return;
     }
 
@@ -2661,6 +2839,7 @@
     const collapsed = dockEl.classList.toggle("collapsed");
     collapseBtn.innerHTML = collapsed ? SVG.expand : SVG.collapse;
     if (collapsed) {
+      closeExportMenu();
       setMode("idle");
     } else if (dockEl.style.left) {
       const r = dockEl.getBoundingClientRect();
@@ -2684,6 +2863,12 @@
   };
 
   window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && isExportMenuOpen()) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeExportMenu(true);
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "d") {
       e.preventDefault();
       toggleCollapse();
@@ -2696,7 +2881,7 @@
       e.preventDefault();
       runUndo();
     }
-  });
+  }, true);
 
   shadow.getElementById("undoBtn").addEventListener("click", runUndo);
 
@@ -2994,16 +3179,70 @@
     return buildAiHandoff();
   };
 
-  shadow.getElementById("copyBtn").addEventListener("click", async () => {
+  const copyActiveExport = async () => {
+    const meta = getExportMeta();
     try {
       await navigator.clipboard.writeText(buildExportByFormat());
-      setStatus(`Copied (${state.exportFormat})`);
+      setStatus(`Copied (${meta.label})`);
     } catch {
       setStatus("Clipboard blocked by browser", true);
     }
+  };
+
+  copyBtn.addEventListener("click", () => {
+    closeExportMenu();
+    copyActiveExport();
   });
 
+  exportMenuBtn.addEventListener("click", () => {
+    if (isExportMenuOpen()) closeExportMenu();
+    else openExportMenu();
+  });
+
+  exportMenuBtn.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      openExportMenu(true);
+    }
+  });
+
+  exportOpts.forEach((opt) => {
+    opt.addEventListener("click", async () => {
+      setExportFormat(opt.dataset.fmt);
+      closeExportMenu();
+      await copyActiveExport();
+    });
+  });
+
+  exportMenu.addEventListener("keydown", (e) => {
+    const idx = exportOpts.indexOf(shadow.activeElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      exportOpts[(idx + 1) % exportOpts.length].focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      exportOpts[(idx - 1 + exportOpts.length) % exportOpts.length].focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      exportOpts[0].focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      exportOpts[exportOpts.length - 1].focus();
+    } else if (e.key === "Tab") {
+      closeExportMenu();
+    }
+  });
+
+  const dismissExportOnOutside = (e) => {
+    if (isExportMenuOpen() && !e.composedPath().includes(exportSplit)) {
+      closeExportMenu();
+    }
+  };
+  window.addEventListener("pointerdown", dismissExportOnOutside, true);
+  window.addEventListener("click", dismissExportOnOutside, true);
+
   shadow.getElementById("syncBtn").addEventListener("click", async () => {
+    closeExportMenu();
     try {
       const overridesObj = Object.fromEntries(state.elementOverrides.entries());
       const serializableTokens = {};
@@ -3018,6 +3257,7 @@
       const res = await fetch(SYNC_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout ? AbortSignal.timeout(2500) : undefined,
         body: JSON.stringify({
           fromServer: state.fromServer,
           sourceUrl: location.href,
@@ -3033,7 +3273,7 @@
       const data = await res.json();
       setStatus(`Synced: ${(data.written || []).join(", ")}`);
     } catch {
-      setStatus("Sync blocked/offline — use Copy Handoff", true);
+      setStatus("Coming soon for browser extension — use AI Handoff copy", "info");
     }
   });
 
