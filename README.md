@@ -3,7 +3,7 @@
 > **Live Interactive Demo:** https://design-control-dock.vercel.app  
 > **Project Roadmap & Collaborator Board:** [GitHub Projects](https://github.com/users/npc-chris/projects/4)
 
-A zero-dependency, framework-agnostic floating design inspector, live token engine, and AI handoff dock for any webpage—packaged as both a **drop-in script + local sync server** and an **unpacked Chrome / Perplexity Comet Extension (MV3)** preparing for Chrome Web Store & Product Hunt launch.
+A zero-dependency, framework-agnostic floating design inspector, live token engine, and AI handoff dock for any webpage—packaged as both a **drop-in script + local sync server** and an **unpacked Chromium Extension (MV3)** preparing for Chromium Web Store & Product Hunt launch.
 
 ---
 
@@ -24,22 +24,22 @@ A zero-dependency, framework-agnostic floating design inspector, live token engi
 
 ## Roadmap & How to Contribute
 
-We're actively preparing **Design Control Dock** for its **Chrome Web Store** release and **Product Hunt** launch. Collaborators are welcome—check out [CONTRIBUTION.md](./CONTRIBUTION.md) and our **[GitHub Project Board](https://github.com/users/npc-chris/projects/4)**!
+We're actively preparing **Design Control Dock** for its **Chromium Web Store** release and **Product Hunt** launch. Collaborators are welcome—check out [CONTRIBUTION.md](./CONTRIBUTION.md) and our **[GitHub Project Board](https://github.com/users/npc-chris/projects/4)**!
 
 | Track | Status | Planned Scope |
 | :--- | :--- | :--- |
 | **Redesign & Branding** | In Progress | Custom dock color palette & `16/48/128px` toolbar icons, major landing page overhaul, 30s demo video. |
-| **Chrome Web Store Launch** | Next | Store listing screenshots/privacy policy, automated extension `.zip` sync, 1-click Bookmarklet trial. |
+| **Chromium Web Store Launch** | Next | Store listing screenshots/privacy policy, automated extension `.zip` sync, 1-click Bookmarklet trial. |
 | **Pluck-Style Deep Capture** | Planned | Deep subtree CSS pruning, `Shift+Click` group multi-select, cropped `captureVisibleTab` screenshots. |
 | **Mesurer-Inspired Overlays** | Planned | `Alt`-hover pixel distance overlays & grid rulers inspired by [`ibelick/mesurer`](https://github.com/ibelick/mesurer) (MIT). |
 | **DX & Security Automation** | Planned / Deferred | `npx design-control-dock` CLI, expanded Playwright suite; Dependabot & CodeQL GitHub Actions (deferred). |
 
 ---
 
-## Install as a Chrome / Perplexity Comet Extension
+## Install as a Chromium Extension
 
 1. Clone this repository (or download `design-control-dock-extension.zip` from [design-control-dock.vercel.app](https://design-control-dock.vercel.app)).
-2. Open `chrome://extensions` in Chrome or Perplexity Comet.
+2. Open your Chromium extensions page (`chrome://extensions`).
 3. Enable **Developer mode** (top right).
 4. Click **Load unpacked** and select the `extension/` folder.
 5. Pin **Design Control Dock** to your toolbar and click it on any webpage!

@@ -1,6 +1,6 @@
 # Contributing to Design Control Dock
 
-Thank you for helping build **Design Control Dock**! Whether you are tackling Chrome Web Store polish, Pluck-style deep component extraction, Mesurer-inspired `Alt`-distance overlays, or cross-framework tests, this guide covers everything you need to contribute cleanly.
+Thank you for helping build **Design Control Dock**! Whether you are tackling Chromium Web Store polish, Pluck-style deep component extraction, Mesurer-inspired `Alt`-distance overlays, or cross-framework tests, this guide covers everything you need to contribute cleanly.
 
 See the live roadmap and open tasks on the **[GitHub Project Board](https://github.com/users/npc-chris/projects/4)** (filter by `good first issue` or `help wanted`).
 
@@ -31,12 +31,12 @@ cd design-control-dock
 node sync-server.mjs
 ```
 
-Open `http://127.0.0.1:4321` in Chrome or Perplexity Comet.
+Open `http://127.0.0.1:4321` in any Chromium-based browser.
 
-### Testing the Chrome / Comet Extension Locally
-1. Open `chrome://extensions` and enable **Developer mode**.
+### Testing the Chromium Extension Locally
+1. Open your Chromium extensions page (`chrome://extensions`) and enable **Developer mode**.
 2. Click **Load unpacked** and select the `extension/` folder.
-3. After editing `dock.js`, copy it to `extension/dock.js` and click **Reload** on the extension card in `chrome://extensions`.
+3. After editing `dock.js`, copy it to `extension/dock.js` and click **Reload** on the extension card in your extensions page.
 
 ---
 
@@ -75,7 +75,7 @@ Before opening a pull request:
 
 ## Priority Areas Looking for Collaborators
 
-- **Chrome Web Store Launch:** Extension icons (`16/48/128px`), store screenshots, and a 1-click Bookmarklet on the landing page.
+- **Chromium Web Store Launch:** Extension icons (`16/48/128px`), store screenshots, and a 1-click Bookmarklet on the landing page.
 - **Pluck-Style Deep Capture:** Subtree CSS pruning, `Shift+Click` group selection, and `chrome.tabs.captureVisibleTab` cropped snapshots.
 - **Mesurer-Inspired Overlays:** `Alt`-hover pixel spacing lines and toggleable alignment grid guides.
 - **CLI & Framework Coverage:** `npx design-control-dock` binary wrapper and Playwright verification across Tailwind v4, Next.js, and SPAs.

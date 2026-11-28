@@ -6,7 +6,7 @@ labels: bug
 ---
 
 ## Environment
-- Browser (Chrome / Perplexity Comet / etc.):
+- Browser (Chromium / etc.):
 - Mode (Extension / `sync-server.mjs` / `<script>` tag):
 - Target URL (localhost framework or public website):
 

@@ -1,6 +1,6 @@
 chrome.action.onClicked.addListener(async (tab) => {
   if (!tab.id || !tab.url) return;
-  if (/^(chrome|edge|comet|about|chrome-extension|devtools):/i.test(tab.url)) return;
+  if (/^(chrome|edge|about|chrome-extension|devtools):/i.test(tab.url)) return;
   try {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },

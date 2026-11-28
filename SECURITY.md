@@ -29,7 +29,7 @@ Design Control Dock is built around minimal privileges and local-only execution:
 1. **Least-Privilege Extension Permissions (`extension/manifest.json`):**
    - Uses **only** `activeTab` and `scripting` (Manifest V3).
    - Never requests broad `<all_urls>` host permissions, cookies, history, or persistent background page access.
-   - `extension/background.js` explicitly skips restricted browser schemes (`chrome://`, `edge://`, `comet://`, `about:`, `chrome-extension://`, `devtools://`).
+   - `extension/background.js` explicitly skips restricted browser schemes (`chrome://`, `edge://`, `about:`, `chrome-extension://`, `devtools://`).
    - Collects **zero** telemetry, analytics, or external network requests.
 
 2. **Shadow DOM Isolation & XSS Prevention (`dock.js`):**
@@ -46,4 +46,4 @@ Design Control Dock is built around minimal privileges and local-only execution:
 
 ## Planned Security Automation (Deferred)
 
-- Automated dependency monitoring (`.github/dependabot.yml`) and static code scanning (`.github/workflows/codeql.yml`) are tracked in the project roadmap and deferred until after the Chrome Web Store & redesign milestone.
+- Automated dependency monitoring (`.github/dependabot.yml`) and static code scanning (`.github/workflows/codeql.yml`) are tracked in the project roadmap and deferred until after the Chromium Web Store & redesign milestone.
