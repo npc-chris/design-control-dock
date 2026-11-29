@@ -29,7 +29,8 @@
   ],
   "scripts": {
     "start": "node sync-server.mjs",
-    "check": "node --check dock.js extension/dock.js extension/background.js sync-server.mjs bin/design-control-dock.mjs scripts/pack-extension.mjs",
+    "test": "node tests/run-playwright.mjs",
+    "check": "node --check dock.js extension/dock.js extension/background.js sync-server.mjs bin/design-control-dock.mjs scripts/pack-extension.mjs tests/run-playwright.mjs",
     "pack:extension": "node scripts/pack-extension.mjs"
   },
   "keywords": [

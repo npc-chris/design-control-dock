@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <title>Next.js CSS Modules + SPA Fixture</title>
+  <style>
+    :root {
+      --page-bg: #f4f4f5;
+      --card-bg: #ffffff;
+      --fg: #18181b;
+    }
+    html[data-theme="dark"] {
+      --page-bg: #09090b;
+      --card-bg: #18181b;
+      --fg: #fafafa;
+    }
+    body {
+      margin: 0;
+      padding: 32px;
+      background: var(--page-bg);
+      color: var(--fg);
+      font-family: system-ui, sans-serif;
+    }
+    .Layout_stack__a1b2c {
+      display: flex;
+      gap: 16px;
+    }
+    .Card_shell__x9f2a {
+      flex: 1;
+      padding: 20px;
+      border-radius: 10px;
+      background: var(--card-bg);
+      border: 1px solid rgba(120, 120, 130, 0.25);
+    }
+    .Card_title__m3p1q {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+    .Button_primary__k8v2c {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: none;
+      background: #4f46e5;
+      color: #ffffff;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div style="margin-bottom: 16px; display: flex; gap: 8px;">
+    <button id="themeToggleBtn" type="button">Toggle Dark Theme</button>
+    <button id="spaRouteBtn" type="button">Mount SPA Route</button>
+  </div>
+  <div class="Layout_stack__a1b2c" id="appRoot">
+    <article class="Card_shell__x9f2a">
+      <h2 class="Card_title__m3p1q">Module Card One</h2>
+      <button class="Button_primary__k8v2c" type="button">Action</button>
+    </article>
+    <article class="Card_shell__x9f2a">
+      <h2 class="Card_title__m3p1q">Module Card Two</h2>
+      <button class="Button_primary__k8v2c" type="button">Action</button>
+    </article>
+  </div>
+  <script>
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+    document.getElementById("spaRouteBtn").addEventListener("click", () => {
+      const root = document.getElementById("appRoot");
+      for (let i = 0; i < 18; i++) {
+        const div = document.createElement("div");
+        div.className = "Spa_node__z7k" + i;
+        div.textContent = "Route Node " + i;
+        root.appendChild(div);
+      }
+    });
+  </script>
+</body>
+</html>

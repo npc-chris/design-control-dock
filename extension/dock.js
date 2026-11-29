@@ -4755,8 +4755,7 @@
 
   // --- Init ---
   (async () => {
-    const isDockOrigin = (HAS_EXPLICIT_ORIGIN && location.origin === SCRIPT_ORIGIN) ||
-      Boolean(explicitTokensUrl) ||
+    const isDockOrigin = Boolean(explicitTokensUrl) ||
       (location.hostname === "127.0.0.1" && location.port === "4321");
 
     if (isDockOrigin) {
