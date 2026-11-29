@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tailwind v4 @theme Fixture</title>
+  <style>
+    /* Simulated Tailwind v4 @theme tokens compiled to :root CSS custom properties */
+    :root {
+      --color-brand: #2563eb;
+      --color-surface: #f8fafc;
+      --color-ink: #0f172a;
+      --radius-card: 12px;
+      --spacing-card: 24px;
+    }
+    body {
+      margin: 0;
+      padding: 32px;
+      background: var(--color-surface);
+      color: var(--color-ink);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .tw-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      max-width: 720px;
+    }
+    .tw-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-card);
+      padding: var(--spacing-card);
+    }
+    .tw-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: var(--color-brand);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .tw-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="tw-grid">
+    <section class="tw-card" id="twCardA">
+      <h2>Tailwind v4 Theme Card</h2>
+      <p class="tw-copy">Utility-driven spacing and color tokens.</p>
+      <span class="tw-badge">v4 @theme</span>
+      <div style="margin-top: 16px; display: flex; gap: 12px;">
+        <button class="tw-btn" type="button">Deploy</button>
+        <button class="tw-btn" type="button" style="background: #334155;">Preview</button>
+      </div>
+    </section>
+    <section class="tw-card" id="twCardB">
+      <h2>Computed Badge Target</h2>
+      <p class="tw-copy">Triggers computed-style [data-dcd] fallback.</p>
+      <span class="tw-badge">Computed Only</span>
+    </section>
+  </main>
+</body>
+</html>

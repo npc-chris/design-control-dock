@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' http://localhost:* 'unsafe-inline'; connect-src 'none'; img-src 'self' data:;" />
+  <title>Strict CSP + Cross-Origin Stylesheet SPA Fixture</title>
+  <link rel="stylesheet" href="http://localhost:__CROSS_PORT__/cross-origin.css" />
+  <style>
+    body {
+      margin: 0;
+      padding: 32px;
+      font-family: system-ui, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .csp-card {
+      padding: 20px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      max-width: 480px;
+    }
+    .csp-cta {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #e11d48;
+      color: #ffffff;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="csp-card">
+    <h1>Strict CSP App</h1>
+    <p>Loads a cross-origin stylesheet without CORS and blocks inline scripts / fetch.</p>
+    <button class="csp-cta" type="button">Submit</button>
+  </main>
+</body>
+</html>
