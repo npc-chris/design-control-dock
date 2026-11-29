@@ -76,6 +76,7 @@
     hoveredEl: null,
     altPressed: false,
     gridOverlay: { enabled: false, columns: 12, fullWidth: false },
+    modVault: { status: "none", mode: "device", updatedAt: null, payload: null, error: "" },
     tokens: {},
     initialTokens: {},
     fromServer: false,
@@ -978,6 +979,28 @@
       .grid-bar[hidden] { display: none !important; }
       .grid-bar .seg { margin-top: 0; }
       .grid-bar-lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dk-muted); white-space: nowrap; }
+      .mod-card {
+        background: var(--dk-surface); border: 1px solid var(--dk-border); border-radius: 9px;
+        padding: 9px 10px; display: flex; flex-direction: column; gap: 7px;
+      }
+      .mod-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .mod-origin { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--dk-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      .mod-pill {
+        flex-shrink: 0; padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 600;
+        background: rgba(255,255,255,0.06); border: 1px solid var(--dk-border); color: var(--dk-muted);
+      }
+      .mod-pill.active { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.44); color: #6ee7b7; }
+      .mod-pill.locked { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.44); color: #fde68a; }
+      .mod-pill.paused { background: var(--dk-accent-soft); border-color: var(--dk-accent-border); color: var(--dk-accent-text); }
+      .mod-meta { font-size: 10px; color: var(--dk-muted); display: flex; justify-content: space-between; gap: 6px; }
+      .mod-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+      .mod-actions .btn { height: 26px; font-size: 10.5px; padding: 0 8px; }
+      input[type="password"] {
+        width: 100%; min-width: 0; background: var(--dk-recessed); color: var(--dk-text);
+        border: 1px solid var(--dk-border); border-radius: 7px; padding: 5px 8px;
+        font-size: 11px; font-family: ui-monospace, monospace; outline: none; transition: border-color 120ms;
+      }
+      input[type="password"]:focus { border-color: var(--dk-accent); }
 
       .tabs {
         display: flex; gap: 2px; margin: 8px 10px 4px; padding: 3px;
@@ -1377,6 +1400,7 @@
         <div class="tab active" data-tab="tokens">Tokens</div>
         <div class="tab" data-tab="element">Element</div>
         <div class="tab" data-tab="comments">Notes</div>
+        <div class="tab" data-tab="mods">Mods</div>
       </div>
       <div class="grid-bar" id="gridBar" hidden>
         <span class="grid-bar-lbl">Grid</span>
@@ -1459,6 +1483,7 @@
   const exportMenu = shadow.getElementById("exportMenu");
   const exportOpts = Array.from(exportMenu.querySelectorAll(".export-opt"));
   const notesTab = shadow.querySelector('[data-tab="comments"]');
+  const modsTab = shadow.querySelector('[data-tab="mods"]');
 
   const setStatus = (msg, tone = false) => {
     const isErr = tone === true || tone === "err";
@@ -2552,11 +2577,363 @@
     return { blob, width, height, code, downloaded: false };
   };
 
+  // --- Encrypted Client-Side Site Mod Vault (AES-256-GCM + PBKDF2-SHA256, Local-Only) ---
+  const VAULT_KEY = `__dcd_mod_vault_v1:${location.origin}`;
+  const VAULT_DB = "__dcd_vault_db";
+  const VAULT_STORE = "keys";
+  const te = new TextEncoder();
+  const td = new TextDecoder();
+
+  const b64Enc = (u8) => {
+    let bin = "";
+    const arr = u8 instanceof Uint8Array ? u8 : new Uint8Array(u8);
+    for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+    return btoa(bin);
+  };
+  const b64Dec = (b64) => {
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  };
+
+  const LocalEncryptedVault = {
+    isSupported() {
+      return Boolean(window.crypto?.subtle && window.isSecureContext);
+    },
+    _hasChromeStorage() {
+      return typeof chrome !== "undefined" && Boolean(chrome?.storage?.local);
+    },
+    async _readRaw() {
+      if (this._hasChromeStorage()) {
+        const res = await chrome.storage.local.get(VAULT_KEY);
+        return res?.[VAULT_KEY] || null;
+      }
+      const raw = localStorage.getItem(VAULT_KEY);
+      return raw ? JSON.parse(raw) : null;
+    },
+    async _writeRaw(obj) {
+      if (this._hasChromeStorage()) {
+        await chrome.storage.local.set({ [VAULT_KEY]: obj });
+      } else {
+        localStorage.setItem(VAULT_KEY, JSON.stringify(obj));
+      }
+    },
+    async _removeRaw() {
+      if (this._hasChromeStorage()) {
+        await chrome.storage.local.remove(VAULT_KEY);
+      } else {
+        localStorage.removeItem(VAULT_KEY);
+      }
+    },
+    _openDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(VAULT_DB, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(VAULT_STORE)) db.createObjectStore(VAULT_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error("IndexedDB unavailable"));
+      });
+    },
+    async _getOrCreateDeviceKey() {
+      const db = await this._openDb();
+      try {
+        const existing = await new Promise((resolve, reject) => {
+          const tx = db.transaction(VAULT_STORE, "readonly");
+          const getReq = tx.objectStore(VAULT_STORE).get(location.origin);
+          getReq.onsuccess = () => resolve(getReq.result || null);
+          getReq.onerror = () => reject(getReq.error);
+        });
+        if (existing) return existing;
+        const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(VAULT_STORE, "readwrite");
+          const putReq = tx.objectStore(VAULT_STORE).put(key, location.origin);
+          putReq.onsuccess = () => resolve();
+          putReq.onerror = () => reject(putReq.error);
+        });
+        return key;
+      } finally {
+        db.close();
+      }
+    },
+    async _deleteDeviceKey() {
+      try {
+        const db = await this._openDb();
+        await new Promise((resolve) => {
+          const tx = db.transaction(VAULT_STORE, "readwrite");
+          tx.objectStore(VAULT_STORE).delete(location.origin);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+        db.close();
+      } catch {}
+    },
+    async _derivePassphraseKey(passphrase, salt) {
+      const baseKey = await crypto.subtle.importKey("raw", te.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    },
+    async encryptWithPassphrase(payload, passphrase) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await this._derivePassphraseKey(passphrase, salt);
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, te.encode(JSON.stringify(payload)));
+      return {
+        v: 1, mode: "passphrase", alg: "AES-256-GCM", kdf: "PBKDF2-SHA256", iter: 250000,
+        enabled: true, updatedAt: payload.updatedAt || new Date().toISOString(),
+        salt: b64Enc(salt), iv: b64Enc(iv), ct: b64Enc(ct),
+      };
+    },
+    async decryptWithPassphrase(envelope, passphrase) {
+      const salt = b64Dec(envelope.salt);
+      const iv = b64Dec(envelope.iv);
+      const key = await this._derivePassphraseKey(passphrase, salt);
+      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, b64Dec(envelope.ct));
+      return JSON.parse(td.decode(pt));
+    },
+    async save(payload, passphrase = null) {
+      if (!this.isSupported()) throw new Error("Web Crypto secure context required");
+      let envelope;
+      if (passphrase) {
+        envelope = await this.encryptWithPassphrase(payload, passphrase);
+      } else {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await this._getOrCreateDeviceKey();
+        const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, te.encode(JSON.stringify(payload)));
+        envelope = {
+          v: 1, mode: "device", alg: "AES-256-GCM", enabled: true,
+          updatedAt: payload.updatedAt, iv: b64Enc(iv), ct: b64Enc(ct),
+        };
+      }
+      await this._writeRaw(envelope);
+      state.modVault = { status: "active", mode: envelope.mode, updatedAt: envelope.updatedAt, payload, error: "" };
+      return envelope;
+    },
+    async loadOnBoot() {
+      if (!this.isSupported()) return { status: "unsupported" };
+      const env = await this._readRaw();
+      if (!env || !env.ct || !env.iv) return { status: "none" };
+      if (env.mode === "passphrase") {
+        state.modVault = { status: "locked", mode: "passphrase", updatedAt: env.updatedAt || null, payload: null, error: "" };
+        return state.modVault;
+      }
+      if (env.enabled === false) {
+        try {
+          const key = await this._getOrCreateDeviceKey();
+          const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64Dec(env.iv) }, key, b64Dec(env.ct));
+          const payload = JSON.parse(td.decode(pt));
+          state.modVault = { status: "paused", mode: "device", updatedAt: env.updatedAt || null, payload, error: "" };
+        } catch {
+          state.modVault = { status: "paused", mode: "device", updatedAt: env.updatedAt || null, payload: null, error: "" };
+        }
+        return state.modVault;
+      }
+      try {
+        const key = await this._getOrCreateDeviceKey();
+        const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64Dec(env.iv) }, key, b64Dec(env.ct));
+        const payload = JSON.parse(td.decode(pt));
+        state.modVault = { status: "active", mode: "device", updatedAt: env.updatedAt || null, payload, error: "" };
+        return state.modVault;
+      } catch {
+        state.modVault = { status: "none", mode: "device", updatedAt: null, payload: null, error: "" };
+        return state.modVault;
+      }
+    },
+    async unlock(passphrase) {
+      const env = await this._readRaw();
+      if (!env || env.mode !== "passphrase") throw new Error("No passphrase-locked mod found");
+      const payload = await this.decryptWithPassphrase(env, passphrase);
+      state.modVault = { status: "active", mode: "passphrase", updatedAt: env.updatedAt || null, payload, error: "" };
+      return payload;
+    },
+    async setEnabled(enabled) {
+      const env = await this._readRaw();
+      if (!env) return;
+      env.enabled = Boolean(enabled);
+      await this._writeRaw(env);
+    },
+    async clear() {
+      await this._removeRaw();
+      await this._deleteDeviceKey();
+    },
+  };
+
+  const collectCurrentModPayload = () => {
+    const tokens = [];
+    for (const k of Object.keys(state.tokens)) {
+      if (!isTokenModified(k)) continue;
+      const m = state.tokens[k];
+      tokens.push({
+        key: k,
+        kind: m.kind || "css-var",
+        cssProp: m.cssProp,
+        value: m.value,
+        unit: m.unit || "",
+        valueFormat: m.valueFormat || "",
+        scopeSelector: m.scopeSelector || ":root",
+        sampleSelectors: m.sampleSelectors || [],
+      });
+    }
+    const overrides = Array.from(state.elementOverrides.entries()).map(([sel, slot]) => [sel, cloneSlot(slot)]);
+    const notes = state.comments.map((c) => ({ selector: c.selector, text: c.text }));
+    return {
+      version: 1,
+      origin: location.origin,
+      updatedAt: new Date().toISOString(),
+      tokens,
+      overrides,
+      notes,
+    };
+  };
+
+  const applyModOverridesOnly = (payload) => {
+    if (!payload || !Array.isArray(payload.overrides)) return;
+    for (const [sel, slot] of payload.overrides) {
+      if (!slot) continue;
+      let targets = [];
+      try { targets = Array.from(document.querySelectorAll(sel)); } catch {}
+      targets.forEach((el) => {
+        if (isDockOwnedNode(el)) return;
+        ensureSnapshot(el);
+        if (slot.styles) {
+          detachConflictingComputedTokens(el, slot.styles);
+          for (const [p, v] of Object.entries(slot.styles)) el.style[p] = v;
+        }
+        if (slot.attrs) {
+          for (const [a, v] of Object.entries(slot.attrs)) {
+            if (v === null) el.removeAttribute(a);
+            else el.setAttribute(a, v);
+          }
+        }
+        if (slot.text !== undefined) {
+          if (el.children.length > 0) {
+            const dNodes = getDirectNonEmptyTextNodes(el);
+            if (dNodes[0]) dNodes[0].nodeValue = slot.text;
+          } else {
+            el.textContent = slot.text;
+          }
+        }
+      });
+      state.elementOverrides.set(sel, cloneSlot(slot));
+    }
+  };
+
+  const applyModPayload = (payload) => {
+    if (!payload) return;
+    if (Array.isArray(payload.tokens)) {
+      payload.tokens.forEach((saved) => {
+        const meta = state.tokens[saved.key];
+        if (!meta) return;
+        meta.value = saved.value;
+        if (saved.unit !== undefined) meta.unit = saved.unit;
+        if (saved.valueFormat) meta.valueFormat = saved.valueFormat;
+        applyToken(saved.key, meta);
+      });
+    }
+    applyModOverridesOnly(payload);
+    if (Array.isArray(payload.notes) && payload.notes.length && state.comments.length === 0) {
+      payload.notes.forEach((n) => {
+        let el = null;
+        try { el = document.querySelector(n.selector); } catch {}
+        if (!el || isDockOwnedNode(el)) return;
+        const id = state.nextCommentId++;
+        const rect = el.getBoundingClientRect();
+        const pin = document.createElement("div");
+        pin.setAttribute("data-dcd-overlay", "true");
+        pin.textContent = String(id);
+        Object.assign(pin.style, {
+          position: "fixed", width: "20px", height: "20px", borderRadius: "50%",
+          background: "#f59e0b", color: "#0c0d10", fontWeight: "700", fontSize: "11px",
+          border: "1.5px solid #0c0d10", fontVariantNumeric: "tabular-nums",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          zIndex: "2147483646", boxShadow: "0 0 0 1px rgba(251,191,36,0.48), 0 3px 10px rgba(0,0,0,0.55)", pointerEvents: "none",
+        });
+        document.documentElement.appendChild(pin);
+        state.comments.push({
+          id, selector: n.selector, text: n.text || "", el, pinEl: pin,
+          tag: el.tagName.toLowerCase(), width: Math.round(rect.width), height: Math.round(rect.height),
+        });
+      });
+    }
+    updateOverlays();
+  };
+
+  const clearSessionTweaksToPristine = () => {
+    if (state.activeInlineEdit) {
+      state.activeInlineEdit.cancel();
+      state.activeInlineEdit = null;
+    }
+    state.gestureSeq++;
+    state.internalMutationDepth++;
+    try {
+      document.querySelectorAll("[data-dcd]").forEach((el) => el.removeAttribute("data-dcd"));
+      const liveSheet = document.getElementById("__dcd-live-style");
+      if (liveSheet) liveSheet.textContent = "";
+      const scopedSheet = document.getElementById("__dcd-scoped-vars");
+      if (scopedSheet) scopedSheet.textContent = "";
+      if (defaultProbeFrame) { defaultProbeFrame.remove(); defaultProbeFrame = null; }
+      state.activeComputed.clear();
+
+      for (const [el, snap] of state.elementSnapshots.entries()) {
+        if (!document.contains(el)) continue;
+        if (snap.hadStyleAttr) el.setAttribute("style", snap.styleAttr);
+        else el.removeAttribute("style");
+        if (snap.hasCEAttr) el.setAttribute("contenteditable", snap.prevCE);
+        else el.removeAttribute("contenteditable");
+        if (snap.hasChildren) snap.directTexts.forEach(([node, origVal]) => { node.nodeValue = origVal; });
+        else if (snap.textContent !== null) el.textContent = snap.textContent;
+        for (const [attr, origVal] of Object.entries(snap.attrs)) {
+          if (origVal === null) el.removeAttribute(attr);
+          else el.setAttribute(attr, origVal);
+        }
+      }
+    } finally {
+      state.internalMutationDepth--;
+    }
+    state.elementSnapshots.clear();
+    state.elementOverrides.clear();
+    state.undoStack = [];
+    state.selectedEl = null;
+    state.selectedEls = [];
+    state.hoveredEl = null;
+    state.altPressed = false;
+    state.gridOverlay.enabled = false;
+
+    state.tokens = JSON.parse(JSON.stringify(state.initialTokens));
+    if (state.fromServer) {
+      for (const [k, meta] of Object.entries(state.tokens)) applyToken(k, meta);
+    } else {
+      for (const [k, meta] of Object.entries(state.tokens)) {
+        if (meta.kind === "css-var") clearTokenOverride(k, meta);
+      }
+    }
+
+    state.comments.forEach((c) => c.pinEl.remove());
+    state.comments = [];
+    state.nextCommentId = 1;
+    setMode("idle");
+    updateOverlays();
+  };
+
   // --- Render Tabs ---
   const render = () => {
     notesTab.innerHTML = state.comments.length > 0
       ? `Notes <span class="tab-badge">${state.comments.length}</span>`
       : "Notes";
+    const mvStatus = state.modVault.status;
+    modsTab.innerHTML = mvStatus === "active"
+      ? `Mods <span class="tab-badge">On</span>`
+      : mvStatus === "locked"
+        ? `Mods <span class="tab-badge">Lock</span>`
+        : "Mods";
     bodyEl.innerHTML = "";
 
     if (state.tab === "tokens") {
@@ -3339,34 +3716,240 @@
     }
 
     // Comments Tab
-    if (state.comments.length === 0) {
-      bodyEl.innerHTML = `<div class="empty-state">
-        <p class="empty-lead">Click <span class="kbd-inline note">Note</span> in the header, then click any element on the page to drop a numbered instruction pin for AI handoff.</p>
-      </div>`;
+    if (state.tab === "comments") {
+      if (state.comments.length === 0) {
+        bodyEl.innerHTML = `<div class="empty-state">
+          <p class="empty-lead">Click <span class="kbd-inline note">Note</span> in the header, then click any element on the page to drop a numbered instruction pin for AI handoff.</p>
+        </div>`;
+        return;
+      }
+      state.comments.forEach((c) => {
+        const card = document.createElement("div");
+        card.className = "comment-card";
+        const head = document.createElement("div");
+        head.className = "comment-head";
+        const selSpan = document.createElement("span");
+        selSpan.className = "comment-sel"; selSpan.title = c.selector;
+        selSpan.textContent = `#${c.id} · ${c.selector}`;
+        const delBtn = document.createElement("button");
+        delBtn.className = "ghost-icon-btn"; delBtn.textContent = "×";
+        delBtn.addEventListener("click", () => {
+          c.pinEl.remove();
+          state.comments = state.comments.filter((x) => x.id !== c.id);
+          render();
+        });
+        head.append(selSpan, delBtn);
+        const ta = document.createElement("textarea");
+        ta.rows = 2; ta.placeholder = "Describe the change..."; ta.value = c.text;
+        ta.addEventListener("input", (e) => { c.text = e.target.value; });
+        card.append(head, ta);
+        bodyEl.appendChild(card);
+      });
       return;
     }
-    state.comments.forEach((c) => {
-      const card = document.createElement("div");
-      card.className = "comment-card";
-      const head = document.createElement("div");
-      head.className = "comment-head";
-      const selSpan = document.createElement("span");
-      selSpan.className = "comment-sel"; selSpan.title = c.selector;
-      selSpan.textContent = `#${c.id} · ${c.selector}`;
-      const delBtn = document.createElement("button");
-      delBtn.className = "ghost-icon-btn"; delBtn.textContent = "×";
-      delBtn.addEventListener("click", () => {
-        c.pinEl.remove();
-        state.comments = state.comments.filter((x) => x.id !== c.id);
+
+    // Mods Tab (Encrypted Local-Only Site Mod Persistence)
+    const mv = state.modVault;
+    const card = document.createElement("div");
+    card.className = "mod-card";
+
+    if (!LocalEncryptedVault.isSupported()) {
+      card.innerHTML = `
+        <div class="mod-head">
+          <span class="mod-origin">${escHtml(location.origin)}</span>
+          <span class="mod-pill locked">Blocked</span>
+        </div>
+        <p class="empty-lead" style="font-size:11px;">Encrypted local persistence requires Web Crypto (<code>HTTPS</code> or <code>localhost</code>). Plain HTTP origins cannot store unencrypted mods.</p>
+      `;
+      bodyEl.appendChild(card);
+      return;
+    }
+
+    const pillCls = mv.status === "active" ? "active" : mv.status === "locked" ? "locked" : mv.status === "paused" ? "paused" : "";
+    const pillTxt = mv.status === "active" ? "Active" : mv.status === "locked" ? "Locked" : mv.status === "paused" ? "Paused" : "Empty";
+    const metaTxt = mv.updatedAt ? `Saved ${new Date(mv.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "No local mod saved";
+    card.innerHTML = `
+      <div class="mod-head">
+        <span class="mod-origin" title="${escHtml(location.origin)}">${escHtml(location.host || location.origin)}</span>
+        <span class="mod-pill ${pillCls}">${pillTxt}</span>
+      </div>
+      <div class="mod-meta">
+        <span>AES-256-GCM · Local Only</span>
+        <span>${escHtml(metaTxt)}</span>
+      </div>
+    `;
+
+    const actRow = document.createElement("div");
+    actRow.className = "mod-actions";
+
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.id = "saveModBtn";
+    saveBtn.className = "btn";
+    saveBtn.textContent = mv.status === "none" ? "Save Mod" : "Update Mod";
+    saveBtn.addEventListener("click", async () => {
+      try {
+        const payload = collectCurrentModPayload();
+        const pass = (shadow.getElementById("modPassInput")?.value || "").trim();
+        await LocalEncryptedVault.save(payload, pass || null);
+        setStatus(pass ? "Encrypted & locked mod locally" : "Encrypted mod saved locally");
+        render();
+      } catch (err) {
+        setStatus(err?.message || "Failed to encrypt mod", true);
+      }
+    });
+    actRow.appendChild(saveBtn);
+
+    if (mv.status === "active" || mv.status === "paused") {
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.id = "toggleModBtn";
+      toggleBtn.className = "btn";
+      toggleBtn.textContent = mv.status === "active" ? "Pause" : "Resume";
+      toggleBtn.addEventListener("click", async () => {
+        try {
+          if (mv.status === "active") {
+            await LocalEncryptedVault.setEnabled(false);
+            clearSessionTweaksToPristine();
+            state.modVault.status = "paused";
+            setStatus("Site mod paused", "info");
+          } else {
+            await LocalEncryptedVault.setEnabled(true);
+            if (state.modVault.payload) applyModPayload(state.modVault.payload);
+            state.modVault.status = "active";
+            setStatus("Site mod resumed");
+          }
+          render();
+        } catch (err) {
+          setStatus(err?.message || "Toggle failed", true);
+        }
+      });
+      actRow.appendChild(toggleBtn);
+    }
+
+    if (mv.status !== "none") {
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.id = "clearModBtn";
+      clearBtn.className = "btn";
+      clearBtn.textContent = "Clear";
+      clearBtn.addEventListener("click", async () => {
+        await LocalEncryptedVault.clear();
+        clearSessionTweaksToPristine();
+        state.modVault = { status: "none", mode: "device", updatedAt: null, payload: null, error: "" };
+        setStatus("Cleared local encrypted mod", "info");
         render();
       });
-      head.append(selSpan, delBtn);
-      const ta = document.createElement("textarea");
-      ta.rows = 2; ta.placeholder = "Describe the change..."; ta.value = c.text;
-      ta.addEventListener("input", (e) => { c.text = e.target.value; });
-      card.append(head, ta);
-      bodyEl.appendChild(card);
+      actRow.appendChild(clearBtn);
+    }
+
+    card.appendChild(actRow);
+    bodyEl.appendChild(card);
+
+    // Passphrase Lock / Unlock + Portable .dcdmod.json Disk Export/Import
+    const lockCard = document.createElement("div");
+    lockCard.className = "mod-card";
+    lockCard.innerHTML = `<div class="mod-head"><span class="label" style="font-weight:600;">${mv.status === "locked" ? "Unlock Encrypted Mod" : "Passphrase & Encrypted File"}</span><span class="mod-meta">PBKDF2-SHA256</span></div>`;
+
+    const passInp = document.createElement("input");
+    passInp.type = "password";
+    passInp.id = "modPassInput";
+    passInp.placeholder = mv.status === "locked" ? "Enter passphrase to decrypt..." : "Optional passphrase (lock / file export)...";
+    lockCard.appendChild(passInp);
+
+    const fileActions = document.createElement("div");
+    fileActions.className = "mod-actions";
+
+    if (mv.status === "locked") {
+      const unlockBtn = document.createElement("button");
+      unlockBtn.type = "button";
+      unlockBtn.id = "modUnlockBtn";
+      unlockBtn.className = "btn";
+      unlockBtn.textContent = "Unlock & Apply";
+      unlockBtn.addEventListener("click", async () => {
+        const pass = passInp.value;
+        if (!pass) { setStatus("Enter passphrase", true); return; }
+        try {
+          const payload = await LocalEncryptedVault.unlock(pass);
+          applyModPayload(payload);
+          setStatus("Unlocked & applied site mod");
+          render();
+        } catch {
+          setStatus("Wrong passphrase or corrupted vault", true);
+        }
+      });
+      fileActions.appendChild(unlockBtn);
+    }
+
+    const expFileBtn = document.createElement("button");
+    expFileBtn.type = "button";
+    expFileBtn.id = "exportModFileBtn";
+    expFileBtn.className = "btn";
+    expFileBtn.textContent = "Export .dcdmod";
+    expFileBtn.title = "Save PBKDF2 + AES-256-GCM encrypted mod file to disk";
+    expFileBtn.addEventListener("click", async () => {
+      const pass = passInp.value;
+      if (!pass || pass.length < 4) {
+        setStatus("Enter a passphrase (4+ chars) to encrypt file", true);
+        passInp.focus();
+        return;
+      }
+      try {
+        const payload = state.modVault.payload || collectCurrentModPayload();
+        const fileObj = await LocalEncryptedVault.encryptWithPassphrase(payload, pass);
+        const blob = new Blob([JSON.stringify({ ...fileObj, format: "dcdmod", origin: location.origin }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(location.hostname || "site").replace(/[^a-z0-9.-]/gi, "-")}.dcdmod.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setStatus("Exported encrypted .dcdmod.json");
+      } catch (err) {
+        setStatus(err?.message || "Export failed", true);
+      }
     });
+
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.id = "modFileInput";
+    fileInput.accept = ".json,.dcdmod.json";
+    fileInput.style.display = "none";
+
+    const impFileBtn = document.createElement("button");
+    impFileBtn.type = "button";
+    impFileBtn.id = "importModFileBtn";
+    impFileBtn.className = "btn";
+    impFileBtn.textContent = "Import .dcdmod";
+    impFileBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async () => {
+      const f = fileInput.files?.[0];
+      if (!f) return;
+      const pass = passInp.value;
+      if (!pass) {
+        setStatus("Enter passphrase before importing file", true);
+        fileInput.value = "";
+        return;
+      }
+      try {
+        const parsed = JSON.parse(await f.text());
+        const payload = await LocalEncryptedVault.decryptWithPassphrase(parsed, pass);
+        applyModPayload(payload);
+        state.modVault.payload = payload;
+        state.modVault.status = "active";
+        state.modVault.updatedAt = payload.updatedAt || new Date().toISOString();
+        setStatus("Imported & applied encrypted mod");
+        render();
+      } catch {
+        setStatus("Wrong passphrase or invalid .dcdmod file", true);
+      } finally {
+        fileInput.value = "";
+      }
+    });
+
+    fileActions.append(expFileBtn, impFileBtn, fileInput);
+    lockCard.appendChild(fileActions);
+    bodyEl.appendChild(lockCard);
   };
 
   const renderTokenRow = (key, meta) => {
@@ -3793,62 +4376,10 @@
   shadow.getElementById("undoBtn").addEventListener("click", runUndo);
 
   shadow.getElementById("resetBtn").addEventListener("click", () => {
-    if (state.activeInlineEdit) {
-      state.activeInlineEdit.cancel();
-      state.activeInlineEdit = null;
+    clearSessionTweaksToPristine();
+    if (state.modVault.status === "active") {
+      state.modVault.status = "paused";
     }
-    state.gestureSeq++;
-    state.internalMutationDepth++;
-    try {
-      // Clean computed token DOM tags & live stylesheet
-      document.querySelectorAll("[data-dcd]").forEach((el) => el.removeAttribute("data-dcd"));
-      const liveSheet = document.getElementById("__dcd-live-style");
-      if (liveSheet) liveSheet.textContent = "";
-      const scopedSheet = document.getElementById("__dcd-scoped-vars");
-      if (scopedSheet) scopedSheet.textContent = "";
-      if (defaultProbeFrame) { defaultProbeFrame.remove(); defaultProbeFrame = null; }
-      state.activeComputed.clear();
-
-      for (const [el, snap] of state.elementSnapshots.entries()) {
-        if (!document.contains(el)) continue;
-        if (snap.hadStyleAttr) el.setAttribute("style", snap.styleAttr);
-        else el.removeAttribute("style");
-        if (snap.hasCEAttr) el.setAttribute("contenteditable", snap.prevCE);
-        else el.removeAttribute("contenteditable");
-        if (snap.hasChildren) snap.directTexts.forEach(([node, origVal]) => { node.nodeValue = origVal; });
-        else if (snap.textContent !== null) el.textContent = snap.textContent;
-        for (const [attr, origVal] of Object.entries(snap.attrs)) {
-          if (origVal === null) el.removeAttribute(attr);
-          else el.setAttribute(attr, origVal);
-        }
-      }
-    } finally {
-      state.internalMutationDepth--;
-    }
-    state.elementSnapshots.clear();
-    state.elementOverrides.clear();
-    state.undoStack = [];
-    state.selectedEl = null;
-    state.selectedEls = [];
-    state.hoveredEl = null;
-    state.altPressed = false;
-    state.gridOverlay.enabled = false;
-
-    state.tokens = JSON.parse(JSON.stringify(state.initialTokens));
-    // Re-attach elementRefs from original tokens if preserved or rescan cleanly
-    if (state.fromServer) {
-      for (const [k, meta] of Object.entries(state.tokens)) applyToken(k, meta);
-    } else {
-      for (const [k, meta] of Object.entries(state.tokens)) {
-        if (meta.kind === "css-var") clearTokenOverride(k, meta);
-      }
-    }
-
-    state.comments.forEach((c) => c.pinEl.remove());
-    state.comments = [];
-    state.nextCommentId = 1;
-    setMode("idle");
-    updateOverlays();
     render();
     setStatus("Reset all changes");
   });
@@ -4264,6 +4795,17 @@
     if (state.fromServer) {
       for (const [k, meta] of Object.entries(state.tokens)) applyToken(k, meta);
     }
+    const loadedVault = await LocalEncryptedVault.loadOnBoot();
+    if (loadedVault.status === "active" && loadedVault.payload) {
+      applyModPayload(loadedVault.payload);
+    }
+    const reapplyActiveModOnRoute = () => {
+      if (state.modVault.status === "active" && state.modVault.payload) {
+        setTimeout(() => applyModOverridesOnly(state.modVault.payload), 60);
+      }
+    };
+    window.addEventListener("popstate", reapplyActiveModOnRoute);
+    window.addEventListener("hashchange", reapplyActiveModOnRoute);
     render();
   })();
 })();

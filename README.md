@@ -19,6 +19,7 @@ A zero-dependency, framework-agnostic floating design inspector, live token engi
 - **Figma-Caliber Controls:** 28px drag-scrubbable cells with zero-origin bipolar bars, 3px hairline range sliders, and single-line checkerboard color capsules.
 - **Deterministic Reset & Coalesced Undo:** Snapshot `Map` restores original inline styles, attributes, text nodes, and `[data-dcd]` tags cleanly; `gestureSeq` coalesces slider drags into single `Ctrl+Z` / Undo steps.
 - **Pinned Notes (`Note`) & 4 Export Formats:** Drop numbered instruction pins on elements and export as **AI Handoff (MD + Diff)**, **CSS Patch (`.css`)**, **Tailwind Hints**, or **W3C DTCG JSON**.
+- **Encrypted Local Site Mods (`Mods`):** Persist per-origin tokens, element overrides, and notes locally on your device using Web Crypto **AES-256-GCM** (non-extractable IndexedDB key) or **PBKDF2-SHA256** passphrase lock, with encrypted `.dcdmod.json` file export/import and zero server storage.
 
 ---
 
