@@ -263,13 +263,13 @@ try {
     await page.click("article.card .btn:not(.btn-primary)", { modifiers: ["Shift"] });
     await page.evaluate(() => {
       const s = document.getElementById("design-control-dock-host").shadowRoot;
-      s.querySelector('[data-cap-fmt="react-tailwind"]').click();
       s.getElementById("captureBtn").click();
     });
     const clip = await page.evaluate(() => navigator.clipboard.readText());
-    assert.ok(clip.includes("Group Item 1/2") && clip.includes("className="), "Expected group React+TW capture");
+    assert.ok(clip.includes("Group Item 1/2") && clip.includes("<"), "Expected group HTML+CSS capture");
+    assert.equal(await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.querySelector(".capture-bar, #shotCodeBtn, [data-cap-fmt]") === null), true, "Pluck format bar must be removed");
 
-    // Pick .spec-box with inline SVG in AI Prompt format + Shot+Code mock DPR=2
+    // Pick .spec-box with inline SVG + footer CTA sends a screenshot with the export (mock DPR=2)
     await page.evaluate(() => {
       const s = document.getElementById("design-control-dock-host").shadowRoot;
       const d = s.getElementById("dock");
@@ -282,12 +282,11 @@ try {
     await page.click(".spec-box", { position: { x: 10, y: 10 } });
     await page.evaluate(() => {
       const s = document.getElementById("design-control-dock-host").shadowRoot;
-      s.querySelector('[data-cap-fmt="ai-prompt"]').click();
       s.getElementById("captureBtn").click();
     });
     const svgClip = await page.evaluate(() => navigator.clipboard.readText());
     const selNow = await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.querySelector(".sel-badge")?.textContent || "");
-    assert.ok(svgClip.includes("<svg") && svgClip.includes("# Rebuild Component"), `sel=${selNow} clip=${svgClip.slice(0, 220)}`);
+    assert.ok(svgClip.includes("<svg"), `sel=${selNow} clip=${svgClip.slice(0, 220)}`);
 
     await page.evaluate(() => {
       window.__DCD_CAPTURE_TAB_OVERRIDE__ = async () => {
@@ -296,7 +295,7 @@ try {
         c.height = window.innerHeight * window.devicePixelRatio;
         return c.toDataURL("image/png");
       };
-      document.getElementById("design-control-dock-host").shadowRoot.getElementById("shotCodeBtn").click();
+      document.getElementById("design-control-dock-host").shadowRoot.getElementById("copyBtn").click();
     });
     await page.waitForFunction(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("status").textContent.includes("PNG ("));
     await context.close();
@@ -530,6 +529,47 @@ try {
       cliProc.kill();
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  // 9. Hover-to-close logo: brief hover keeps logo, long hover arms Close, click hides dock (not collapse), toggle reopens
+  await runCase("9. Logo hover-to-close hides dock; toolbar toggle reopens it", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.goto(`http://127.0.0.1:${mainPort}/index.html`, { waitUntil: "networkidle" });
+    await waitForDock(page);
+
+    const logo = page.locator("#design-control-dock-host").locator("#logoBtn");
+    const isArmed = () => page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("logoBtn").classList.contains("armed"));
+
+    await logo.hover();
+    await page.waitForTimeout(250);
+    assert.equal(await isArmed(), false, "Logo must not turn into Close on a brief hover");
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(1100);
+    assert.equal(await isArmed(), false, "Leaving the logo must cancel the pending Close swap");
+
+    await logo.hover();
+    await page.waitForFunction(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("logoBtn").classList.contains("armed"), null, { timeout: 3000 });
+    await logo.click();
+    const closed = await page.evaluate(() => {
+      const h = document.getElementById("design-control-dock-host");
+      return { display: getComputedStyle(h).display, mounted: window.__DESIGN_DOCK_MOUNTED__ === true };
+    });
+    assert.equal(closed.display, "none", "Dock must be hidden after Close");
+    assert.equal(closed.mounted, true);
+
+    // Toolbar icon re-injects dock.js -> design-dock:toggle -> reopens expanded
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent("design-dock:toggle")));
+    const reopened = await page.evaluate(() => {
+      const h = document.getElementById("design-control-dock-host");
+      return { display: getComputedStyle(h).display, collapsed: h.shadowRoot.getElementById("dock").classList.contains("collapsed") };
+    });
+    assert.notEqual(reopened.display, "none", "Dock must reappear on toggle");
+    assert.equal(reopened.collapsed, false, "Dock must reopen expanded");
+    assert.deepStrictEqual(pageErrors, [], `Unexpected pageerror(s): ${JSON.stringify(pageErrors)}`);
+    await context.close();
   });
 } finally {
   await browser.close();
