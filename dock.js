@@ -60,6 +60,9 @@
     transp: `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="6" cy="6" r="4.3"/><path d="M3 9l6-6"/></svg>`,
     parent: `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5V2.5M3 5.5l3-3 3 3"/></svg>`,
     ruler: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10.5L10.5 2.5L13.5 5.5L5.5 13.5L2.5 10.5Z"/><path d="M5.5 7.5L7 9M8 5L9.5 6.5"/></svg>`,
+    shield: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2L3 4.2V7.8C3 11.1 5.1 13.7 8 14.5C10.9 13.7 13 11.1 13 7.8V4.2L8 2Z"/></svg>`,
+    lock: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>`,
+    key: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="8.5" r="2.5"/><path d="M7.8 8.5H14M12 8.5v2.2M14 8.5v1.6"/></svg>`,
   };
 
   const state = {
@@ -77,6 +80,8 @@
     altPressed: false,
     mesurerOpen: false,
     modVault: { status: "none", mode: "device", updatedAt: null, payload: null, error: "" },
+    modPassExpanded: false,
+    modTransferExpanded: false,
     tokens: {},
     initialTokens: {},
     fromServer: false,
@@ -971,22 +976,57 @@
       .ghost-icon-btn.active { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
       .ghost-icon-btn.mesurer-active { background: var(--dk-accent-soft); color: var(--dk-accent-text); box-shadow: inset 0 0 0 1px var(--dk-accent-border); }
       .hdr-sep { width: 1px; height: 14px; background: var(--dk-border); margin: 0 2px; }
-      .mod-card {
-        background: var(--dk-surface); border: 1px solid var(--dk-border); border-radius: 9px;
-        padding: 9px 10px; display: flex; flex-direction: column; gap: 7px;
+      .mod-site-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 6px 8px; border-radius: 8px;
+        background: var(--dk-recessed); border: 1px solid var(--dk-border);
       }
-      .mod-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-      .mod-origin { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--dk-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      .mod-site-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; color: var(--dk-muted); }
+      .mod-origin { font-family: ui-monospace, monospace; font-size: 11px; color: var(--dk-text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
       .mod-pill {
-        flex-shrink: 0; padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 600;
-        background: rgba(255,255,255,0.06); border: 1px solid var(--dk-border); color: var(--dk-muted);
+        flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
+        padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 600;
+        background: rgba(255,255,255,0.05); border: 1px solid var(--dk-border); color: var(--dk-muted);
       }
-      .mod-pill.active { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.44); color: #6ee7b7; }
-      .mod-pill.locked { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.44); color: #fde68a; }
+      .mod-pill.active { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.40); color: #6ee7b7; }
+      .mod-pill.locked { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.40); color: #fde68a; }
       .mod-pill.paused { background: var(--dk-accent-soft); border-color: var(--dk-accent-border); color: var(--dk-accent-text); }
-      .mod-meta { font-size: 10px; color: var(--dk-muted); display: flex; justify-content: space-between; gap: 6px; }
-      .mod-actions { display: flex; gap: 5px; flex-wrap: wrap; }
-      .mod-actions .btn { height: 26px; font-size: 10.5px; padding: 0 8px; }
+      .mod-telemetry {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 0 2px; font-size: 10.5px; color: var(--dk-muted);
+      }
+      .mod-vault-badge {
+        display: inline-flex; align-items: center; gap: 4px; color: var(--dk-dim);
+        font-size: 10px; white-space: nowrap; cursor: help;
+      }
+      .mod-cta-row { display: flex; align-items: center; gap: 6px; }
+      .mod-cta-row .btn { height: 28px; font-size: 11px; padding: 0 10px; flex: 0 1 auto; white-space: nowrap; }
+      .btn-mod-primary {
+        flex: 1 1 0 !important;
+        background: linear-gradient(180deg, #f26438 0%, #dc4a1c 100%) !important;
+        border: 1px solid rgba(255, 156, 122, 0.48) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 3px rgba(0, 0, 0, 0.42) !important;
+        color: #ffffff !important; font-weight: 600 !important;
+      }
+      .btn-mod-primary:hover { filter: brightness(1.06); }
+      .btn-ghost-danger {
+        background: rgba(255, 255, 255, 0.025) !important;
+        border-color: rgba(255, 255, 255, 0.09) !important;
+        box-shadow: none !important; color: var(--dk-muted) !important; padding: 0 8px !important;
+      }
+      .btn-ghost-danger:hover {
+        background: rgba(239, 68, 68, 0.14) !important;
+        border-color: rgba(248, 113, 113, 0.36) !important;
+        color: #fca5a5 !important;
+      }
+      .mod-icon-toggle {
+        width: 28px; height: 28px; flex: 0 0 28px; border-radius: 7px;
+        display: inline-flex; align-items: center; justify-content: center;
+        border: 1px solid var(--dk-border); background: var(--dk-surface); color: var(--dk-muted); cursor: pointer;
+      }
+      .mod-icon-toggle:hover { background: var(--dk-surface-hover); color: var(--dk-text); }
+      .mod-icon-toggle.active { background: var(--dk-accent-soft); border-color: var(--dk-accent-border); color: var(--dk-accent-text); }
+      .mod-hint { font-size: 10.5px; color: var(--dk-muted); line-height: 1.45; margin: 0 0 6px; }
       input[type="password"] {
         width: 100%; min-width: 0; background: var(--dk-recessed); color: var(--dk-text);
         border: 1px solid var(--dk-border); border-radius: 7px; padding: 5px 8px;
@@ -1011,6 +1051,9 @@
       .tab-badge {
         padding: 0 5px; border-radius: 999px; font-size: 9.5px; font-variant-numeric: tabular-nums;
         background: rgba(245, 158, 11, 0.24); color: #fcd34d;
+      }
+      .tab-badge.on {
+        background: rgba(16, 185, 129, 0.22); color: #6ee7b7;
       }
 
       .body {
@@ -1364,7 +1407,7 @@
       .export-opt.active .opt-hint { border-color: var(--dk-accent-border); color: var(--dk-accent-text); }
 
       .status {
-        position: absolute; left: 50%; transform: translateX(-50%); bottom: 54px; z-index: 20; pointer-events: none;
+        position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 8px); top: auto; z-index: 20; pointer-events: none;
         width: max-content; max-width: calc(100% - 20px); padding: 4px 11px; border-radius: 999px;
         text-align: center; font-size: 10.5px; font-weight: 500;
         background: #181816; border: 1px solid rgba(240, 90, 43, 0.45); color: #f4f2ec;
@@ -1391,8 +1434,8 @@
       <div class="tabs">
         <div class="tab active" data-tab="tokens">Tokens</div>
         <div class="tab" data-tab="element">Element</div>
-        <div class="tab" data-tab="comments">Notes</div>
         <div class="tab" data-tab="mods">Mods</div>
+        <div class="tab" data-tab="comments">Notes</div>
       </div>
       <div class="body" id="body"></div>
       <div class="footer">
@@ -2892,7 +2935,7 @@
       : "Notes";
     const mvStatus = state.modVault.status;
     modsTab.innerHTML = mvStatus === "active"
-      ? `Mods <span class="tab-badge">On</span>`
+      ? `Mods <span class="tab-badge on">On</span>`
       : mvStatus === "locked"
         ? `Mods <span class="tab-badge">Lock</span>`
         : "Mods";
@@ -3712,121 +3755,74 @@
 
     // Mods Tab (Encrypted Local-Only Site Mod Persistence)
     const mv = state.modVault;
-    const card = document.createElement("div");
-    card.className = "mod-card";
 
     if (!LocalEncryptedVault.isSupported()) {
-      card.innerHTML = `
-        <div class="mod-head">
-          <span class="mod-origin">${escHtml(location.origin)}</span>
-          <span class="mod-pill locked">Blocked</span>
-        </div>
-        <p class="empty-lead" style="font-size:11px;">Encrypted local persistence requires Web Crypto (<code>HTTPS</code> or <code>localhost</code>). Plain HTTP origins cannot store unencrypted mods.</p>
+      const siteBar = document.createElement("div");
+      siteBar.className = "mod-site-bar";
+      siteBar.innerHTML = `
+        <span class="mod-site-left">${SVG.shield}<span class="mod-origin">${escHtml(location.origin)}</span></span>
+        <span class="mod-pill locked">Blocked</span>
       `;
-      bodyEl.appendChild(card);
+      bodyEl.appendChild(siteBar);
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.innerHTML = `<p class="empty-lead">Encrypted local persistence requires Web Crypto (<code>HTTPS</code> or <code>localhost</code>). Plain HTTP origins cannot store unencrypted mods.</p>`;
+      bodyEl.appendChild(empty);
       return;
     }
 
+    const staged = collectCurrentModPayload();
+    const diffCount = staged.tokens.length + staged.overrides.length + staged.notes.length;
     const pillCls = mv.status === "active" ? "active" : mv.status === "locked" ? "locked" : mv.status === "paused" ? "paused" : "";
-    const pillTxt = mv.status === "active" ? "Active" : mv.status === "locked" ? "Locked" : mv.status === "paused" ? "Paused" : "Empty";
-    const metaTxt = mv.updatedAt ? `Saved ${new Date(mv.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "No local mod saved";
-    card.innerHTML = `
-      <div class="mod-head">
-        <span class="mod-origin" title="${escHtml(location.origin)}">${escHtml(location.host || location.origin)}</span>
-        <span class="mod-pill ${pillCls}">${pillTxt}</span>
-      </div>
-      <div class="mod-meta">
-        <span>AES-256-GCM · Local Only</span>
-        <span>${escHtml(metaTxt)}</span>
-      </div>
+    const pillTxt = mv.status === "active" ? "Active" : mv.status === "locked" ? "Locked" : mv.status === "paused" ? "Paused" : "Unsaved";
+
+    const siteBar = document.createElement("div");
+    siteBar.className = "mod-site-bar";
+    siteBar.innerHTML = `
+      <span class="mod-site-left" title="${escHtml(location.origin)}">${SVG.shield}<span class="mod-origin">${escHtml(location.host || location.origin)}</span></span>
+      <span class="mod-pill ${pillCls}">${pillTxt}</span>
     `;
+    bodyEl.appendChild(siteBar);
 
-    const actRow = document.createElement("div");
-    actRow.className = "mod-actions";
+    const telemetry = document.createElement("div");
+    telemetry.className = "mod-telemetry";
+    const summaryParts = [];
+    if (staged.tokens.length) summaryParts.push(`${staged.tokens.length} token${staged.tokens.length > 1 ? "s" : ""}`);
+    if (staged.overrides.length) summaryParts.push(`${staged.overrides.length} element${staged.overrides.length > 1 ? "s" : ""}`);
+    if (staged.notes.length) summaryParts.push(`${staged.notes.length} note${staged.notes.length > 1 ? "s" : ""}`);
+    const summaryTxt = mv.status === "locked"
+      ? "Passphrase required to decrypt"
+      : summaryParts.length
+        ? summaryParts.join(" · ")
+        : mv.updatedAt
+          ? `Saved ${new Date(mv.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+          : "No staged edits yet";
+    telemetry.innerHTML = `
+      <span>${escHtml(summaryTxt)}</span>
+      <span class="mod-vault-badge" title="Encrypted locally via AES-256-GCM (non-extractable IndexedDB key). Never leaves your browser.">${SVG.lock}<span>Local vault</span></span>
+    `;
+    bodyEl.appendChild(telemetry);
 
-    const saveBtn = document.createElement("button");
-    saveBtn.type = "button";
-    saveBtn.id = "saveModBtn";
-    saveBtn.className = "btn";
-    saveBtn.textContent = mv.status === "none" ? "Save Mod" : "Update Mod";
-    saveBtn.addEventListener("click", async () => {
-      try {
-        const payload = collectCurrentModPayload();
-        const pass = (shadow.getElementById("modPassInput")?.value || "").trim();
-        await LocalEncryptedVault.save(payload, pass || null);
-        setStatus(pass ? "Encrypted & locked mod locally" : "Encrypted mod saved locally");
-        render();
-      } catch (err) {
-        setStatus(err?.message || "Failed to encrypt mod", true);
-      }
-    });
-    actRow.appendChild(saveBtn);
+    const getPassValue = () => (shadow.getElementById("modPassInput")?.value || shadow.getElementById("modFilePassInput")?.value || "").trim();
 
-    if (mv.status === "active" || mv.status === "paused") {
-      const toggleBtn = document.createElement("button");
-      toggleBtn.type = "button";
-      toggleBtn.id = "toggleModBtn";
-      toggleBtn.className = "btn";
-      toggleBtn.textContent = mv.status === "active" ? "Pause" : "Resume";
-      toggleBtn.addEventListener("click", async () => {
-        try {
-          if (mv.status === "active") {
-            await LocalEncryptedVault.setEnabled(false);
-            clearSessionTweaksToPristine();
-            state.modVault.status = "paused";
-            setStatus("Site mod paused", "info");
-          } else {
-            await LocalEncryptedVault.setEnabled(true);
-            if (state.modVault.payload) applyModPayload(state.modVault.payload);
-            state.modVault.status = "active";
-            setStatus("Site mod resumed");
-          }
-          render();
-        } catch (err) {
-          setStatus(err?.message || "Toggle failed", true);
-        }
-      });
-      actRow.appendChild(toggleBtn);
-    }
-
-    if (mv.status !== "none") {
-      const clearBtn = document.createElement("button");
-      clearBtn.type = "button";
-      clearBtn.id = "clearModBtn";
-      clearBtn.className = "btn";
-      clearBtn.textContent = "Clear";
-      clearBtn.addEventListener("click", async () => {
-        await LocalEncryptedVault.clear();
-        clearSessionTweaksToPristine();
-        state.modVault = { status: "none", mode: "device", updatedAt: null, payload: null, error: "" };
-        setStatus("Cleared local encrypted mod", "info");
-        render();
-      });
-      actRow.appendChild(clearBtn);
-    }
-
-    card.appendChild(actRow);
-    bodyEl.appendChild(card);
-
-    // Passphrase Lock / Unlock + Portable .dcdmod.json Disk Export/Import
-    const lockCard = document.createElement("div");
-    lockCard.className = "mod-card";
-    lockCard.innerHTML = `<div class="mod-head"><span class="label" style="font-weight:600;">${mv.status === "locked" ? "Unlock Encrypted Mod" : "Passphrase & Encrypted File"}</span><span class="mod-meta">PBKDF2-SHA256</span></div>`;
-
-    const passInp = document.createElement("input");
-    passInp.type = "password";
-    passInp.id = "modPassInput";
-    passInp.placeholder = mv.status === "locked" ? "Enter passphrase to decrypt..." : "Optional passphrase (lock / file export)...";
-    lockCard.appendChild(passInp);
-
-    const fileActions = document.createElement("div");
-    fileActions.className = "mod-actions";
+    const mainSec = document.createElement("div");
+    mainSec.className = "section";
+    mainSec.style.cssText = "display:flex;flex-direction:column;gap:7px;padding-top:2px;";
 
     if (mv.status === "locked") {
+      const passInp = document.createElement("input");
+      passInp.type = "password";
+      passInp.id = "modPassInput";
+      passInp.placeholder = "Enter passphrase to unlock...";
+      mainSec.appendChild(passInp);
+
+      const ctaRow = document.createElement("div");
+      ctaRow.className = "mod-cta-row";
+
       const unlockBtn = document.createElement("button");
       unlockBtn.type = "button";
       unlockBtn.id = "modUnlockBtn";
-      unlockBtn.className = "btn";
+      unlockBtn.className = "btn btn-mod-primary";
       unlockBtn.textContent = "Unlock & Apply";
       unlockBtn.addEventListener("click", async () => {
         const pass = passInp.value;
@@ -3840,20 +3836,178 @@
           setStatus("Wrong passphrase or corrupted vault", true);
         }
       });
-      fileActions.appendChild(unlockBtn);
+
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.id = "clearModBtn";
+      clearBtn.className = "btn btn-ghost-danger";
+      clearBtn.textContent = "Clear";
+      clearBtn.addEventListener("click", async () => {
+        await LocalEncryptedVault.clear();
+        clearSessionTweaksToPristine();
+        state.modVault = { status: "none", mode: "device", updatedAt: null, payload: null, error: "" };
+        setStatus("Cleared local encrypted mod", "info");
+        render();
+      });
+
+      ctaRow.append(unlockBtn, clearBtn);
+      mainSec.appendChild(ctaRow);
+    } else {
+      const ctaRow = document.createElement("div");
+      ctaRow.className = "mod-cta-row";
+
+      const saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.id = "saveModBtn";
+      saveBtn.className = mv.status === "paused" ? "btn" : "btn btn-mod-primary";
+      saveBtn.textContent = mv.status === "none" ? "Save Site Mod" : mv.status === "paused" ? "Update" : "Update Mod";
+      saveBtn.addEventListener("click", async () => {
+        try {
+          const payload = collectCurrentModPayload();
+          const pass = getPassValue();
+          await LocalEncryptedVault.save(payload, pass || null);
+          setStatus(pass ? "Encrypted & locked mod locally" : "Encrypted mod saved locally");
+          render();
+        } catch (err) {
+          setStatus(err?.message || "Failed to encrypt mod", true);
+        }
+      });
+
+      const toggleBtn = mv.status === "active" || mv.status === "paused" ? document.createElement("button") : null;
+      if (toggleBtn) {
+        toggleBtn.type = "button";
+        toggleBtn.id = "toggleModBtn";
+        toggleBtn.className = mv.status === "paused" ? "btn btn-mod-primary" : "btn";
+        toggleBtn.textContent = mv.status === "active" ? "Pause" : "Resume";
+        toggleBtn.addEventListener("click", async () => {
+          try {
+            if (mv.status === "active") {
+              await LocalEncryptedVault.setEnabled(false);
+              clearSessionTweaksToPristine();
+              state.modVault.status = "paused";
+              setStatus("Site mod paused", "info");
+            } else {
+              await LocalEncryptedVault.setEnabled(true);
+              if (state.modVault.payload) applyModPayload(state.modVault.payload);
+              state.modVault.status = "active";
+              setStatus("Site mod resumed");
+            }
+            render();
+          } catch (err) {
+            setStatus(err?.message || "Toggle failed", true);
+          }
+        });
+      }
+
+      if (mv.status === "paused") {
+        ctaRow.append(toggleBtn, saveBtn);
+      } else {
+        ctaRow.appendChild(saveBtn);
+        if (toggleBtn) ctaRow.appendChild(toggleBtn);
+      }
+
+      const lockToggle = document.createElement("button");
+      lockToggle.type = "button";
+      lockToggle.id = "modLockToggleBtn";
+      const hasPassLock = mv.mode === "passphrase" && mv.status !== "none";
+      lockToggle.className = `mod-icon-toggle ${state.modPassExpanded || hasPassLock ? "active" : ""}`;
+      lockToggle.innerHTML = SVG.key;
+      lockToggle.title = hasPassLock ? "Passphrase lock active — click to update passphrase" : "Set optional passphrase lock";
+      lockToggle.addEventListener("click", () => {
+        state.modPassExpanded = !state.modPassExpanded;
+        render();
+        if (state.modPassExpanded) shadow.getElementById("modPassInput")?.focus();
+      });
+      ctaRow.appendChild(lockToggle);
+
+      if (mv.status !== "none") {
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.id = "clearModBtn";
+        clearBtn.className = "btn btn-ghost-danger";
+        clearBtn.textContent = "Clear";
+        clearBtn.addEventListener("click", async () => {
+          await LocalEncryptedVault.clear();
+          clearSessionTweaksToPristine();
+          state.modVault = { status: "none", mode: "device", updatedAt: null, payload: null, error: "" };
+          state.modPassExpanded = false;
+          setStatus("Cleared local encrypted mod", "info");
+          render();
+        });
+        ctaRow.appendChild(clearBtn);
+      }
+
+      mainSec.appendChild(ctaRow);
+
+      if (state.modPassExpanded) {
+        const passInp = document.createElement("input");
+        passInp.type = "password";
+        passInp.id = "modPassInput";
+        passInp.placeholder = "Optional passphrase to lock mod...";
+        mainSec.appendChild(passInp);
+      }
+
+      if (mv.status === "none" && diffCount === 0) {
+        const tip = document.createElement("p");
+        tip.className = "mod-hint";
+        tip.style.margin = "0";
+        tip.textContent = "Tweak tokens, styles, or notes, then save here to auto-apply on future visits.";
+        mainSec.appendChild(tip);
+      }
     }
+    bodyEl.appendChild(mainSec);
+
+    // Collapsible Backup & Transfer Section
+    const transferSec = document.createElement("div");
+    transferSec.className = "section";
+    const tHead = document.createElement("div");
+    tHead.className = "group-head";
+    const tCol = !state.modTransferExpanded;
+    tHead.innerHTML = `
+      <div class="group-left">
+        <span class="chev ${tCol ? "col" : ""}">${SVG.chev}</span>
+        <span class="group-title">Backup &amp; Transfer</span>
+      </div>
+      <span class="group-count">.dcdmod.json</span>
+    `;
+    const tInner = document.createElement("div");
+    tInner.style.display = tCol ? "none" : "flex";
+    tInner.style.flexDirection = "column";
+    tInner.style.gap = "7px";
+    tHead.addEventListener("click", () => {
+      state.modTransferExpanded = !state.modTransferExpanded;
+      render();
+    });
+
+    const tHint = document.createElement("p");
+    tHint.className = "mod-hint";
+    tHint.style.margin = "0";
+    tHint.textContent = "Encrypt and export tweaks to disk, or import a saved mod file.";
+    tInner.appendChild(tHint);
+
+    if (mv.status !== "locked" && !state.modPassExpanded) {
+      const filePassInp = document.createElement("input");
+      filePassInp.type = "password";
+      filePassInp.id = "modFilePassInput";
+      filePassInp.placeholder = "Passphrase (4+ chars) for file...";
+      tInner.appendChild(filePassInp);
+    }
+
+    const fileRow = document.createElement("div");
+    fileRow.className = "mod-cta-row";
 
     const expFileBtn = document.createElement("button");
     expFileBtn.type = "button";
     expFileBtn.id = "exportModFileBtn";
     expFileBtn.className = "btn";
-    expFileBtn.textContent = "Export .dcdmod";
-    expFileBtn.title = "Save PBKDF2 + AES-256-GCM encrypted mod file to disk";
+    expFileBtn.style.flex = "1";
+    expFileBtn.textContent = "Export";
+    expFileBtn.title = "Save PBKDF2 + AES-256-GCM encrypted .dcdmod.json file to disk";
     expFileBtn.addEventListener("click", async () => {
-      const pass = passInp.value;
+      const pass = getPassValue();
       if (!pass || pass.length < 4) {
         setStatus("Enter a passphrase (4+ chars) to encrypt file", true);
-        passInp.focus();
+        (shadow.getElementById("modFilePassInput") || shadow.getElementById("modPassInput"))?.focus();
         return;
       }
       try {
@@ -3882,12 +4036,13 @@
     impFileBtn.type = "button";
     impFileBtn.id = "importModFileBtn";
     impFileBtn.className = "btn";
-    impFileBtn.textContent = "Import .dcdmod";
+    impFileBtn.style.flex = "1";
+    impFileBtn.textContent = "Import";
     impFileBtn.addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", async () => {
       const f = fileInput.files?.[0];
       if (!f) return;
-      const pass = passInp.value;
+      const pass = getPassValue();
       if (!pass) {
         setStatus("Enter passphrase before importing file", true);
         fileInput.value = "";
@@ -3909,9 +4064,10 @@
       }
     });
 
-    fileActions.append(expFileBtn, impFileBtn, fileInput);
-    lockCard.appendChild(fileActions);
-    bodyEl.appendChild(lockCard);
+    fileRow.append(expFileBtn, impFileBtn, fileInput);
+    tInner.appendChild(fileRow);
+    transferSec.append(tHead, tInner);
+    bodyEl.appendChild(transferSec);
   };
 
   const renderTokenRow = (key, meta) => {

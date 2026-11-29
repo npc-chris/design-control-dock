@@ -352,6 +352,12 @@ try {
     await page.goto(`http://127.0.0.1:${mainPort}/index.html`, { waitUntil: "networkidle" });
     await waitForDock(page);
 
+    const tabOrder = await page.evaluate(() => {
+      const s = document.getElementById("design-control-dock-host").shadowRoot;
+      return [...s.querySelectorAll(".tabs .tab")].map((el) => el.textContent.trim());
+    });
+    assert.deepStrictEqual(tabOrder, ["Tokens", "Element", "Mods", "Notes"], `Expected Notes last, got ${JSON.stringify(tabOrder)}`);
+
     await page.evaluate(() => {
       const s = document.getElementById("design-control-dock-host").shadowRoot;
       const inp = s.querySelector('[data-token-key="--accent"] .color-hex');
@@ -359,11 +365,23 @@ try {
       inp.dispatchEvent(new Event("change", { bubbles: true }));
       s.querySelector('[data-tab="mods"]').click();
     });
+
+    const hasOverflow = await page.evaluate(() => {
+      const b = document.getElementById("design-control-dock-host").shadowRoot.getElementById("body");
+      return b.scrollWidth > b.clientWidth;
+    });
+    assert.strictEqual(hasOverflow, false, "Mods tab body must not overflow horizontally");
+
     await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("saveModBtn").click());
     await page.waitForFunction(() => document.getElementById("design-control-dock-host").shadowRoot.querySelector(".mod-pill")?.textContent === "Active");
 
     const lsRaw = await page.evaluate(() => localStorage.getItem(`__dcd_mod_vault_v1:${location.origin}`));
     assert.ok(lsRaw && !lsRaw.includes("#123456"), "Vault must not store plaintext in localStorage");
+
+    await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("toggleModBtn").click());
+    await page.waitForFunction(() => document.getElementById("design-control-dock-host").shadowRoot.querySelector(".mod-pill")?.textContent === "Paused");
+    await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("toggleModBtn").click());
+    await page.waitForFunction(() => document.getElementById("design-control-dock-host").shadowRoot.querySelector(".mod-pill")?.textContent === "Active");
 
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() === "#123456");
@@ -371,9 +389,33 @@ try {
     await page.evaluate(() => {
       const s = document.getElementById("design-control-dock-host").shadowRoot;
       s.querySelector('[data-tab="mods"]').click();
+      s.getElementById("modLockToggleBtn").click();
+    });
+    await page.evaluate(() => {
+      const s = document.getElementById("design-control-dock-host").shadowRoot;
+      s.getElementById("modPassInput").value = "pass-1234";
+      s.getElementById("saveModBtn").click();
+    });
+    await page.waitForFunction(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("status").textContent.includes("locked"));
+
+    await page.reload({ waitUntil: "networkidle" });
+    await waitForDock(page);
+    await page.evaluate(() => {
+      document.getElementById("design-control-dock-host").shadowRoot.querySelector('[data-tab="mods"]').click();
+    });
+    await page.waitForFunction(() => document.getElementById("design-control-dock-host").shadowRoot.querySelector(".mod-pill")?.textContent === "Locked");
+    await page.evaluate(() => {
+      const s = document.getElementById("design-control-dock-host").shadowRoot;
+      s.getElementById("modPassInput").value = "pass-1234";
+      s.getElementById("modUnlockBtn").click();
+    });
+    await page.waitForFunction(() => document.getElementById("design-control-dock-host").shadowRoot.querySelector(".mod-pill")?.textContent === "Active");
+
+    await page.evaluate(() => {
+      const s = document.getElementById("design-control-dock-host").shadowRoot;
       s.getElementById("clearModBtn").click();
     });
-    await page.waitForFunction(() => document.getElementById("design-control-dock-host").shadowRoot.querySelector(".mod-pill")?.textContent === "Empty");
+    await page.waitForFunction(() => document.getElementById("design-control-dock-host").shadowRoot.querySelector(".mod-pill")?.textContent === "Unsaved");
     await context.close();
   });
 
