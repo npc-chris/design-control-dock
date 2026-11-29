@@ -360,6 +360,69 @@ try {
     assert.equal(await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("mesurerBtn").classList.contains("mesurer-active")), false);
     await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("mesurerBtn").click());
     await page.waitForFunction(() => Boolean(document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelector("[data-mesurer-root]")));
+
+    // Unified Undo (Ctrl+Z & #undoBtn) across Dock tokens and Mesurer guides
+    const origAccent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
+    const setAccent = async (hex) => {
+      await page.evaluate((val) => {
+        const s = document.getElementById("design-control-dock-host").shadowRoot;
+        s.querySelector('[data-tab="tokens"]')?.click();
+        const inp = s.querySelector('[data-token-key="--accent"] .color-hex');
+        inp.value = val;
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+      }, hex);
+    };
+    const getAccent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
+    const getGuideCount = () => page.evaluate(() => document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelectorAll('[data-mesurer-guide="true"]').length || 0);
+
+    await setAccent("#112233");
+    assert.equal(await getAccent(), "#112233");
+
+    // Place a guide in Mesurer
+    await page.keyboard.press("g");
+    await page.mouse.click(220, 220);
+    await page.waitForFunction(() => (document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelectorAll('[data-mesurer-guide="true"]').length || 0) >= 1);
+    const guidesAfterPlace = await getGuideCount();
+
+    await setAccent("#445566");
+    assert.equal(await getAccent(), "#445566");
+
+    // 1st Ctrl+Z undoes Dock token (#445566 -> #112233) without double-undoing Mesurer guide
+    await page.keyboard.press("Control+z");
+    assert.equal(await getAccent(), "#112233", "1st Ctrl+Z must revert Dock accent to #112233");
+    assert.equal(await getGuideCount(), guidesAfterPlace, "1st Ctrl+Z must not double-undo Mesurer guide");
+
+    // Dock #undoBtn undoes the Mesurer guide chronologically
+    await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("undoBtn").click());
+    await page.waitForFunction((prev) => (document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelectorAll('[data-mesurer-guide="true"]').length || 0) < prev, guidesAfterPlace);
+    assert.equal(await getAccent(), "#112233", "Undoing Mesurer guide must keep Dock accent at #112233");
+
+    // Next Ctrl+Z undoes the earlier Dock accent back to original
+    await page.keyboard.press("Control+z");
+    assert.equal(await getAccent(), origAccent, "3rd Ctrl+Z must revert Dock accent to initial value");
+
+    // Unified Reset (Dock -> Mesurer): Dock #resetBtn clears both Dock edits and Mesurer guides while keeping Measurer open
+    await setAccent("#778899");
+    await page.mouse.click(260, 260);
+    await page.waitForFunction(() => (document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelectorAll('[data-mesurer-guide="true"]').length || 0) >= 1);
+    await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("resetBtn").click());
+    await page.waitForFunction(() => (document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelectorAll('[data-mesurer-guide="true"]').length || 0) === 0);
+    assert.equal(await getAccent(), origAccent, "Dock Reset must revert Dock accent");
+    assert.ok(await page.evaluate(() => Boolean(document.getElementById("dcd-mesurer-host"))), "Dock Reset should keep Measurer mounted in clean state");
+
+    // Unified Reset (Mesurer -> Dock): Mesurer Clear workspace resets both Mesurer and Dock edits
+    await setAccent("#99aabb");
+    assert.equal(await getAccent(), "#99aabb");
+    await page.evaluate(() => {
+      const dockSr = document.getElementById("design-control-dock-host").shadowRoot;
+      dockSr.activeElement?.blur?.();
+      document.activeElement?.blur?.();
+    });
+    await page.keyboard.press("Control+,");
+    await page.waitForFunction(() => Boolean(document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelector('[aria-label="Clear workspace"]')));
+    await page.evaluate(() => document.getElementById("dcd-mesurer-host").shadowRoot.querySelector('[aria-label="Clear workspace"]').click());
+    await page.waitForFunction((expected) => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() === expected, origAccent);
+
     assert.deepStrictEqual(pageErrors, [], `Unexpected pageerror(s): ${JSON.stringify(pageErrors)}`);
     await context.close();
   });

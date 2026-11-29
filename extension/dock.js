@@ -853,16 +853,32 @@
   };
 
   const runUndo = () => {
-    const item = state.undoStack.pop();
-    if (!item) { setStatus("Nothing to undo"); return; }
-    state.gestureSeq++;
-    const prevScroll = bodyEl.scrollTop;
-    item.undo();
-    updateOverlays();
-    render();
-    bodyEl.scrollTop = prevScroll;
-    setStatus("Undid change");
+    while (state.undoStack.length > 0) {
+      const item = state.undoStack.pop();
+      if (!item) continue;
+      if (item.source === "mesurer") {
+        if (window.__DCD_MESURER__?.isOpen?.() && item.undo()) {
+          setStatus("Undid Measurer action");
+          return;
+        }
+        continue;
+      }
+      state.gestureSeq++;
+      const prevScroll = bodyEl.scrollTop;
+      item.undo();
+      updateOverlays();
+      render();
+      bodyEl.scrollTop = prevScroll;
+      setStatus("Undid change");
+      return;
+    }
+    if (window.__DCD_MESURER__?.isOpen?.() && window.__DCD_MESURER__?.canUndo?.() && window.__DCD_MESURER__.undo()) {
+      setStatus("Undid Measurer action");
+      return;
+    }
+    setStatus("Nothing to undo");
   };
+  window.__DCD_UNIFIED_UNDO__ = runUndo;
 
   const setOverrideSlot = (sel, patch) => {
     const existing = state.elementOverrides.get(sel) || { styles: {}, attrs: {} };
@@ -1685,8 +1701,30 @@
 
   window.addEventListener("dcd-mesurer:state", (e) => {
     state.mesurerOpen = Boolean(e.detail?.open);
+    if (!state.mesurerOpen) {
+      state.undoStack = state.undoStack.filter((entry) => entry?.source !== "mesurer");
+    }
     mesurerBtn.classList.toggle("mesurer-active", state.mesurerOpen);
     renderDistanceOverlay();
+  });
+
+  window.addEventListener("dcd-mesurer:history-push", () => {
+    state.undoStack.push({
+      coalesceKey: null,
+      ts: Date.now(),
+      source: "mesurer",
+      undo: () => Boolean(window.__DCD_MESURER__?.undo?.()),
+    });
+    if (state.undoStack.length > 80) state.undoStack.shift();
+  });
+
+  window.addEventListener("dcd-mesurer:reset-all", () => {
+    clearSessionTweaksToPristine({ skipMesurerReset: true });
+    if (state.modVault.status === "active") {
+      state.modVault.status = "paused";
+    }
+    render();
+    setStatus("Reset all changes");
   });
 
   mesurerBtn.addEventListener("click", () => {
@@ -2876,7 +2914,7 @@
     updateOverlays();
   };
 
-  const clearSessionTweaksToPristine = () => {
+  const clearSessionTweaksToPristine = (opts = {}) => {
     if (state.activeInlineEdit) {
       state.activeInlineEdit.cancel();
       state.activeInlineEdit = null;
@@ -2915,7 +2953,9 @@
     state.selectedEls = [];
     state.hoveredEl = null;
     state.altPressed = false;
-    if (window.__DCD_MESURER__?.isOpen?.()) window.__DCD_MESURER__.close();
+    if (!opts.skipMesurerReset && window.__DCD_MESURER__?.isOpen?.()) {
+      window.__DCD_MESURER__.clearWorkspace?.();
+    }
 
     state.tokens = JSON.parse(JSON.stringify(state.initialTokens));
     if (state.fromServer) {
@@ -4473,10 +4513,11 @@
       return;
     }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
-      if (dockEl.classList.contains("collapsed")) return;
+      if (dockEl.classList.contains("collapsed") && !state.mesurerOpen) return;
       const deepTarget = shadow.activeElement || e.composedPath()[0];
       if (isTypingTarget(deepTarget) || isTypingTarget(document.activeElement)) return;
       e.preventDefault();
+      e.stopImmediatePropagation();
       runUndo();
     }
   }, true);
