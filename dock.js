@@ -70,6 +70,7 @@
     exportFormat: "ai-handoff",
     captureFormat: "html-css",
     selectedEl: null,
+    selectedEls: [],
     tokens: {},
     initialTokens: {},
     fromServer: false,
@@ -1185,6 +1186,24 @@
       }
       .capture-bar .seg { margin-top: 0; flex: 1; }
       .capture-bar-lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dk-muted); white-space: nowrap; }
+      .group-bar {
+        display: flex; flex-direction: column; gap: 5px;
+        padding: 6px 8px; border-radius: 8px;
+        background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.30);
+      }
+      .group-head { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; font-weight: 600; color: #fde68a; }
+      .group-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+      .group-chip {
+        display: inline-flex; align-items: center; gap: 4px; max-width: 140px;
+        padding: 2px 6px; border-radius: 5px; font-family: ui-monospace, monospace; font-size: 10px;
+        background: var(--dk-recessed); border: 1px solid var(--dk-border); color: var(--dk-text);
+      }
+      .group-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .group-chip button {
+        border: none; background: transparent; color: var(--dk-muted); cursor: pointer;
+        padding: 0; font-size: 11px; line-height: 1;
+      }
+      .group-chip button:hover { color: #fca5a5; }
       .sim-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #e5e2d8; cursor: pointer; }
       .sim-row code {
         font-family: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace;
@@ -1483,16 +1502,50 @@
   };
   const hoverBox = makeBox("2px dashed #f05a2b", "rgba(240, 90, 43, 0.08)");
   const selectBox = makeBox("2px solid #f59e0b", "transparent");
+  const multiSelectBoxes = [];
+
+  const getMultiSelectBox = (idx) => {
+    if (!multiSelectBoxes[idx]) {
+      const box = makeBox("2px solid #f59e0b", "rgba(245, 158, 11, 0.08)");
+      const tag = document.createElement("span");
+      tag.textContent = String(idx + 1);
+      Object.assign(tag.style, {
+        position: "absolute", left: "-1px", top: "-15px",
+        padding: "0 5px", height: "15px", lineHeight: "15px",
+        borderRadius: "4px 4px 0 0", background: "#f59e0b", color: "#0c0d10",
+        fontFamily: "ui-monospace, monospace", fontSize: "9.5px", fontWeight: "700",
+      });
+      box.appendChild(tag);
+      multiSelectBoxes[idx] = box;
+    }
+    return multiSelectBoxes[idx];
+  };
 
   const updateOverlays = () => {
     const collapsed = dockEl.classList.contains("collapsed");
-    if (collapsed || !state.selectedEl || !document.contains(state.selectedEl)) {
+    state.selectedEls = state.selectedEls.filter((n) => n && document.contains(n));
+    if (state.selectedEl && !document.contains(state.selectedEl)) {
+      state.selectedEl = state.selectedEls[0] || null;
+    }
+    const useMulti = !collapsed && state.selectedEls.length > 1;
+    if (collapsed || useMulti || !state.selectedEl || !document.contains(state.selectedEl)) {
       selectBox.style.display = "none";
     } else {
       const r = state.selectedEl.getBoundingClientRect();
       Object.assign(selectBox.style, {
         display: "block", left: `${r.left}px`, top: `${r.top}px`,
         width: `${r.width}px`, height: `${r.height}px`,
+      });
+    }
+    multiSelectBoxes.forEach((b) => { b.style.display = "none"; });
+    if (useMulti) {
+      state.selectedEls.forEach((node, idx) => {
+        const r = node.getBoundingClientRect();
+        const box = getMultiSelectBox(idx);
+        Object.assign(box.style, {
+          display: "block", left: `${r.left}px`, top: `${r.top}px`,
+          width: `${r.width}px`, height: `${r.height}px`,
+        });
       });
     }
     state.comments.forEach((c) => {
@@ -1541,23 +1594,36 @@
 
   // --- Element Style / Attr / Text Mutations ---
   const mutateElementStyles = (el, propMap, alsoSimilar = false, coalescePropKey = null) => {
-    const targets = alsoSimilar ? Array.from(document.querySelectorAll(getBroadSelector(el))) : [el];
+    const groupMode = !alsoSimilar && state.selectedEls.length > 1 && state.selectedEls.includes(el);
+    const targets = alsoSimilar
+      ? Array.from(document.querySelectorAll(getBroadSelector(el)))
+      : groupMode
+        ? state.selectedEls.filter((n) => document.contains(n))
+        : [el];
     targets.forEach(ensureSnapshot);
-    const sel = alsoSimilar ? getBroadSelector(el) : getUniqueSelector(el);
-    const prevSlot = cloneSlot(state.elementOverrides.get(sel));
+    const keys = coalescePropKey || Object.keys(propMap).sort().join(",");
+    const primarySel = alsoSimilar ? getBroadSelector(el) : groupMode ? `group:${targets.length}` : getUniqueSelector(el);
+    const coalesceKey = `${state.gestureSeq}:${primarySel}:${keys}`;
+
+    const slotSelectors = alsoSimilar
+      ? [getBroadSelector(el)]
+      : Array.from(new Set(targets.map((t) => getUniqueSelector(t))));
+    const prevSlots = slotSelectors.map((s) => [s, cloneSlot(state.elementOverrides.get(s))]);
+
     const prevPerTarget = targets.map((t) => {
       const saved = {};
       for (const p of Object.keys(propMap)) saved[p] = t.style[p];
       const detached = detachConflictingComputedTokens(t, propMap);
       return [t, saved, detached];
     });
-    const keys = coalescePropKey || Object.keys(propMap).sort().join(",");
-    const coalesceKey = `${state.gestureSeq}:${sel}:${keys}`;
 
     targets.forEach((t) => {
       for (const [p, v] of Object.entries(propMap)) t.style[p] = v;
     });
-    setOverrideSlot(sel, { styles: propMap, applyAll: alsoSimilar || prevSlot?.applyAll });
+    slotSelectors.forEach((s) => {
+      const prev = state.elementOverrides.get(s);
+      setOverrideSlot(s, { styles: propMap, applyAll: alsoSimilar || prev?.applyAll });
+    });
     pushCoalescedUndo(coalesceKey, () => () => {
       prevPerTarget.forEach(([t, saved, detached]) => {
         for (const [p, v] of Object.entries(saved)) t.style[p] = v;
@@ -1569,7 +1635,7 @@
           } finally { state.internalMutationDepth--; }
         }
       });
-      restoreOverrideSlot(sel, prevSlot);
+      prevSlots.forEach(([s, slot]) => restoreOverrideSlot(s, slot));
     });
     updateOverlays();
   };
@@ -2141,6 +2207,22 @@
     ].join("\n");
   };
 
+  const captureGroupSnippet = (els, format = state.captureFormat) => {
+    const valid = els.filter((n) => n && document.contains(n));
+    if (valid.length <= 1) return captureElementSnippet(valid[0] || state.selectedEl, format);
+    if (format === "ai-prompt") {
+      return [
+        `# Group Component Capture (${valid.length} elements)`,
+        `Source: ${location.href}`,
+        "",
+        ...valid.map((item, i) => `---\n## Item ${i + 1}\n${captureElementSnippet(item, "ai-prompt")}`),
+      ].join("\n\n");
+    }
+    return valid
+      .map((item, i) => `/* === Group Item ${i + 1}/${valid.length} === */\n${captureElementSnippet(item, format)}`)
+      .join("\n\n");
+  };
+
   // --- Render Tabs ---
   const render = () => {
     notesTab.innerHTML = state.comments.length > 0
@@ -2227,7 +2309,7 @@
       if (!state.selectedEl || !document.contains(state.selectedEl)) {
         bodyEl.innerHTML = `<div class="empty-state">
           <p class="empty-lead">Click <span class="kbd-inline pick">Pick</span> in the header, then select any element on the page to inspect format-aware controls.</p>
-          <p class="empty-tip"><span class="empty-tip-lbl">Tip:</span><span class="kbd-inline">Double-click</span> leaf text while Pick is active to edit copy inline.</p>
+          <p class="empty-tip"><span class="empty-tip-lbl">Tip:</span>Hold <span class="kbd-inline">Shift+Click</span> to multi-select a group, or <span class="kbd-inline">Double-click</span> leaf text to edit inline.</p>
         </div>`;
         return;
       }
@@ -2270,26 +2352,98 @@
       upBtn.addEventListener("click", () => {
         if (el.parentElement && el.parentElement !== document.documentElement) {
           state.selectedEl = el.parentElement;
+          state.selectedEls = [el.parentElement];
           state.gestureSeq++;
           updateOverlays();
           render();
         }
       });
 
+      const sibsBtn = document.createElement("button");
+      sibsBtn.className = "mini-btn";
+      sibsBtn.id = "sibsBtn";
+      sibsBtn.textContent = "+Sibs";
+      sibsBtn.title = "Select matching sibling elements";
+      const matchingSibs = el.parentElement
+        ? Array.from(el.parentElement.children).filter((c) => {
+            if (c.tagName !== el.tagName || isDockOwnedNode(c)) return false;
+            const r = c.getBoundingClientRect();
+            return r.width > 0 || r.height > 0;
+          }).slice(0, 12)
+        : [el];
+      sibsBtn.disabled = matchingSibs.length <= 1;
+      sibsBtn.addEventListener("click", () => {
+        state.selectedEls = [el, ...matchingSibs.filter((s) => s !== el)];
+        state.gestureSeq++;
+        updateOverlays();
+        render();
+        setStatus(`Selected ${state.selectedEls.length} sibling <${el.tagName.toLowerCase()}> elements`, "info");
+      });
+
       const capBtn = document.createElement("button");
       capBtn.className = "btn btn-sm";
+      capBtn.id = "captureBtn";
       capBtn.style.flex = "0 0 auto";
-      capBtn.textContent = "Capture";
+      capBtn.textContent = state.selectedEls.length > 1 ? `Capture (${state.selectedEls.length})` : "Capture";
       capBtn.addEventListener("click", async () => {
         try {
-          await navigator.clipboard.writeText(captureElementSnippet(el, state.captureFormat));
-          setStatus(`Captured ${state.captureFormat === "react-tailwind" ? "React+TW" : state.captureFormat === "ai-prompt" ? "AI Prompt" : "HTML+CSS"}`);
+          const targets = state.selectedEls.length > 1 ? state.selectedEls : [el];
+          const text = targets.length > 1
+            ? captureGroupSnippet(targets, state.captureFormat)
+            : captureElementSnippet(el, state.captureFormat);
+          await navigator.clipboard.writeText(text);
+          const lbl = state.captureFormat === "react-tailwind" ? "React+TW" : state.captureFormat === "ai-prompt" ? "AI Prompt" : "HTML+CSS";
+          setStatus(targets.length > 1 ? `Captured ${targets.length} elements (${lbl})` : `Captured ${lbl}`);
         } catch {
           setStatus("Clipboard blocked by browser", true);
         }
       });
-      badge.append(selSpan, upBtn, capBtn);
+      badge.append(selSpan, upBtn, sibsBtn, capBtn);
       bodyEl.appendChild(badge);
+
+      if (state.selectedEls.length > 1) {
+        const gBar = document.createElement("div");
+        gBar.className = "group-bar";
+        const gHead = document.createElement("div");
+        gHead.className = "group-head";
+        gHead.innerHTML = `<span>Group · ${state.selectedEls.length} selected</span>`;
+        const gClear = document.createElement("button");
+        gClear.type = "button";
+        gClear.className = "mini-btn";
+        gClear.textContent = "Single";
+        gClear.title = "Keep only primary element";
+        gClear.addEventListener("click", () => {
+          state.selectedEls = [el];
+          updateOverlays();
+          render();
+        });
+        gHead.appendChild(gClear);
+        const gChips = document.createElement("div");
+        gChips.className = "group-chips";
+        state.selectedEls.forEach((node) => {
+          const chip = document.createElement("span");
+          chip.className = "group-chip";
+          const tagTxt = node.tagName.toLowerCase() + (node.id ? `#${node.id}` : typeof node.className === "string" && node.className.trim() ? `.${node.className.trim().split(/\s+/)[0]}` : "");
+          const lbl = document.createElement("span");
+          lbl.textContent = tagTxt;
+          lbl.title = getUniqueSelector(node);
+          const rm = document.createElement("button");
+          rm.type = "button";
+          rm.textContent = "×";
+          rm.title = "Remove from group";
+          rm.addEventListener("click", () => {
+            state.selectedEls = state.selectedEls.filter((x) => x !== node);
+            if (!state.selectedEls.length) state.selectedEl = null;
+            else if (state.selectedEl === node) state.selectedEl = state.selectedEls[0];
+            updateOverlays();
+            render();
+          });
+          chip.append(lbl, rm);
+          gChips.appendChild(chip);
+        });
+        gBar.append(gHead, gChips);
+        bodyEl.appendChild(gBar);
+      }
 
       // Capture v2 Format Selector
       const capBar = document.createElement("div");
@@ -3100,6 +3254,22 @@
 
     if (state.mode === "pick") {
       state.gestureSeq++;
+      if (e.shiftKey) {
+        const idx = state.selectedEls.indexOf(e.target);
+        if (idx >= 0) {
+          if (state.selectedEls.length > 1) state.selectedEls.splice(idx, 1);
+        } else {
+          state.selectedEls.push(e.target);
+        }
+        state.selectedEl = state.selectedEls[state.selectedEls.length - 1] || e.target;
+        state.tab = "element";
+        shadow.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === "element"));
+        updateOverlays();
+        render();
+        setStatus(`Group: ${state.selectedEls.length} selected (Shift+Click more, Esc to exit)`, "info");
+        return;
+      }
+      state.selectedEls = [e.target];
       state.selectedEl = e.target;
       state.tab = "element";
       shadow.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === "element"));
@@ -3149,6 +3319,7 @@
     if (el.children.length > 0) {
       if (directNodes.length > 0) {
         state.selectedEl = el;
+        state.selectedEls = [el];
         state.tab = "element";
         shadow.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === "element"));
         setMode("idle");
@@ -3231,6 +3402,11 @@
       closeExportMenu(true);
       return;
     }
+    if (e.key === "Escape" && state.mode !== "idle") {
+      e.preventDefault();
+      setMode("idle");
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "d") {
       e.preventDefault();
       toggleCollapse();
@@ -3284,6 +3460,7 @@
     state.elementOverrides.clear();
     state.undoStack = [];
     state.selectedEl = null;
+    state.selectedEls = [];
 
     state.tokens = JSON.parse(JSON.stringify(state.initialTokens));
     // Re-attach elementRefs from original tokens if preserved or rescan cleanly
