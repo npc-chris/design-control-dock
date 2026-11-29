@@ -10,3 +10,17 @@ chrome.action.onClicked.addListener(async (tab) => {
     console.warn("Design Control Dock skipped this tab:", err?.message || err);
   }
 });
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== "DCD_CAPTURE_VISIBLE_TAB") return false;
+  (async () => {
+    try {
+      const windowId = sender?.tab?.windowId;
+      const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: "png" });
+      sendResponse({ ok: true, dataUrl });
+    } catch (err) {
+      sendResponse({ ok: false, error: err?.message || String(err) });
+    }
+  })();
+  return true;
+});
