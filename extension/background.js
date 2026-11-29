@@ -12,15 +12,33 @@ chrome.action.onClicked.addListener(async (tab) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || msg.type !== "DCD_CAPTURE_VISIBLE_TAB") return false;
-  (async () => {
-    try {
-      const windowId = sender?.tab?.windowId;
-      const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: "png" });
-      sendResponse({ ok: true, dataUrl });
-    } catch (err) {
-      sendResponse({ ok: false, error: err?.message || String(err) });
-    }
-  })();
-  return true;
+  if (!msg) return false;
+  if (msg.type === "DCD_CAPTURE_VISIBLE_TAB") {
+    (async () => {
+      try {
+        const windowId = sender?.tab?.windowId;
+        const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: "png" });
+        sendResponse({ ok: true, dataUrl });
+      } catch (err) {
+        sendResponse({ ok: false, error: err?.message || String(err) });
+      }
+    })();
+    return true;
+  }
+  if (msg.type === "DCD_LOAD_MESURER") {
+    (async () => {
+      try {
+        if (!sender?.tab?.id) throw new Error("Missing active tab");
+        await chrome.scripting.executeScript({
+          target: { tabId: sender.tab.id },
+          files: ["mesurer-bundle.js"],
+        });
+        sendResponse({ ok: true });
+      } catch (err) {
+        sendResponse({ ok: false, error: err?.message || String(err) });
+      }
+    })();
+    return true;
+  }
+  return false;
 });

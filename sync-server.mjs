@@ -192,8 +192,8 @@ export function createSyncServer({ cwd = __dirname, packageDir = __dirname } = {
       if (await tryServe(cwdFilePath)) return;
     } catch {}
 
-    // Fallback to packaged dock.js / demo shell when launched via CLI in an external project
-    if (pkgDir !== targetCwd && (urlPath === "/dock.js" || urlPath === "/" || urlPath === "/index.html" || urlPath === "/tokens.css")) {
+    // Fallback to packaged dock.js / mesurer-bundle.js / demo shell when launched via CLI in an external project
+    if (pkgDir !== targetCwd && (urlPath === "/dock.js" || urlPath === "/mesurer-bundle.js" || urlPath === "/" || urlPath === "/index.html" || urlPath === "/tokens.css")) {
       const pkgFilePath = path.resolve(pkgDir, safeRel);
       if (isInsideDir(pkgDir, pkgFilePath)) {
         try {

@@ -19,13 +19,15 @@
     "scripts/",
     "extension/",
     "dock.js",
+    "mesurer-bundle.js",
     "sync-server.mjs",
     "index.html",
     "privacy.html",
     "tokens.json",
     "tokens.css",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD_PARTY_LICENSES.md"
   ],
   "scripts": {
     "start": "node sync-server.mjs",

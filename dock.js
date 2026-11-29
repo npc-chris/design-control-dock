@@ -59,7 +59,7 @@
     rescan: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M13.5 8a5.5 5.5 0 0 1-9.4 3.9M2.5 8a5.5 5.5 0 0 1 9.4-3.9"/><path d="M12 1.5v3h-3M4 14.5v-3h3"/></svg>`,
     transp: `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="6" cy="6" r="4.3"/><path d="M3 9l6-6"/></svg>`,
     parent: `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5V2.5M3 5.5l3-3 3 3"/></svg>`,
-    grid: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="2.5" width="3" height="11" rx="0.7"/><rect x="6.5" y="2.5" width="3" height="11" rx="0.7"/><rect x="11" y="2.5" width="3" height="11" rx="0.7"/></svg>`,
+    ruler: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10.5L10.5 2.5L13.5 5.5L5.5 13.5L2.5 10.5Z"/><path d="M5.5 7.5L7 9M8 5L9.5 6.5"/></svg>`,
   };
 
   const state = {
@@ -75,7 +75,7 @@
     selectedEls: [],
     hoveredEl: null,
     altPressed: false,
-    gridOverlay: { enabled: false, columns: 12, fullWidth: false },
+    mesurerOpen: false,
     modVault: { status: "none", mode: "device", updatedAt: null, payload: null, error: "" },
     tokens: {},
     initialTokens: {},
@@ -933,7 +933,7 @@
         .dock { bottom: 10px; right: 10px; max-width: calc(100vw - 20px); }
       }
       .dock.collapsed { width: auto; }
-      .dock.collapsed .body, .dock.collapsed .tabs, .dock.collapsed .grid-bar,
+      .dock.collapsed .body, .dock.collapsed .tabs,
       .dock.collapsed .footer, .dock.collapsed .status,
       .dock.collapsed .export-menu,
       .dock.collapsed .header-actions > :not(#collapseBtn) { display: none; }
@@ -969,16 +969,8 @@
       }
       .ghost-icon-btn:hover { background: var(--dk-surface-hover); color: var(--dk-text); }
       .ghost-icon-btn.active { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-      .ghost-icon-btn.grid-active { background: var(--dk-accent-soft); color: var(--dk-accent-text); box-shadow: inset 0 0 0 1px var(--dk-accent-border); }
+      .ghost-icon-btn.mesurer-active { background: var(--dk-accent-soft); color: var(--dk-accent-text); box-shadow: inset 0 0 0 1px var(--dk-accent-border); }
       .hdr-sep { width: 1px; height: 14px; background: var(--dk-border); margin: 0 2px; }
-      .grid-bar {
-        display: flex; align-items: center; justify-content: space-between; gap: 6px;
-        margin: 0 10px 4px; padding: 3px 6px; border-radius: 7px;
-        background: var(--dk-surface); border: 1px solid var(--dk-border); flex-shrink: 0;
-      }
-      .grid-bar[hidden] { display: none !important; }
-      .grid-bar .seg { margin-top: 0; }
-      .grid-bar-lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dk-muted); white-space: nowrap; }
       .mod-card {
         background: var(--dk-surface); border: 1px solid var(--dk-border); border-radius: 9px;
         padding: 9px 10px; display: flex; flex-direction: column; gap: 7px;
@@ -1390,7 +1382,7 @@
           <button class="tool-pill" id="pickBtn" title="Pick element">${SVG.pick}<span>Pick</span></button>
           <button class="tool-pill" id="commentBtn" title="Pin a note">${SVG.note}<span>Note</span></button>
           <span class="hdr-sep"></span>
-          <button class="ghost-icon-btn" id="gridBtn" title="Toggle column grid overlay">${SVG.grid}</button>
+          <button class="ghost-icon-btn" id="mesurerBtn" title="Toggle Measurer">${SVG.ruler}</button>
           <button class="ghost-icon-btn" id="undoBtn" title="Undo (Ctrl+Z)">${SVG.undo}</button>
           <button class="ghost-icon-btn" id="resetBtn" title="Reset all changes">${SVG.reset}</button>
           <button class="ghost-icon-btn" id="collapseBtn" title="Collapse (Ctrl+Shift+D)">${SVG.collapse}</button>
@@ -1401,15 +1393,6 @@
         <div class="tab" data-tab="element">Element</div>
         <div class="tab" data-tab="comments">Notes</div>
         <div class="tab" data-tab="mods">Mods</div>
-      </div>
-      <div class="grid-bar" id="gridBar" hidden>
-        <span class="grid-bar-lbl">Grid</span>
-        <div class="seg" style="flex:1;">
-          <button class="seg-btn" type="button" data-grid-cols="4">4</button>
-          <button class="seg-btn" type="button" data-grid-cols="8">8</button>
-          <button class="seg-btn active" type="button" data-grid-cols="12">12</button>
-        </div>
-        <button class="mini-btn" id="gridWidthBtn" type="button" title="Toggle 1260px container vs full width">1260px</button>
       </div>
       <div class="body" id="body"></div>
       <div class="footer">
@@ -1472,9 +1455,7 @@
   const statusEl = shadow.getElementById("status");
   const pickBtn = shadow.getElementById("pickBtn");
   const commentBtn = shadow.getElementById("commentBtn");
-  const gridBtn = shadow.getElementById("gridBtn");
-  const gridBar = shadow.getElementById("gridBar");
-  const gridWidthBtn = shadow.getElementById("gridWidthBtn");
+  const mesurerBtn = shadow.getElementById("mesurerBtn");
   const collapseBtn = shadow.getElementById("collapseBtn");
   const copyBtn = shadow.getElementById("copyBtn");
   const copyBtnLabel = shadow.getElementById("copyBtnLabel");
@@ -1539,8 +1520,8 @@
   const isDockOwnedNode = (node) => {
     if (!node || node.nodeType !== 1) return false;
     if (host.contains(node)) return true;
-    if (String(node.id || "").startsWith("__dcd-")) return true;
-    return Boolean(node.closest?.("[data-dcd-overlay]"));
+    if (node.id === "dcd-mesurer-host" || String(node.id || "").startsWith("__dcd-")) return true;
+    return Boolean(node.closest?.("[data-dcd-overlay], #dcd-mesurer-host, [data-mesurer-root]"));
   };
   const makeBox = (border, bg) => {
     const d = document.createElement("div");
@@ -1613,74 +1594,55 @@
       }
     });
     renderDistanceOverlay();
-    renderGridOverlay();
   };
 
-  // --- Toggleable Layout Grid/Column Ruler Overlay (inspired by ibelick/mesurer, MIT License) ---
-  const gridOverlayEl = document.createElement("div");
-  gridOverlayEl.id = "__dcd-grid-overlay";
-  gridOverlayEl.setAttribute("data-dcd-overlay", "true");
-  Object.assign(gridOverlayEl.style, {
-    position: "fixed", inset: "0", pointerEvents: "none", zIndex: "2147483644",
-    display: "none", justifyContent: "center", padding: "0 16px",
-  });
-  document.documentElement.appendChild(gridOverlayEl);
+  // --- Toggle Measurer (embedded ibelick/mesurer without Comments, MIT License) ---
+  let mesurerLoading = false;
+  const resolveMesurerUrl = () => {
+    if (explicitScriptSrc) {
+      try { return new URL("mesurer-bundle.js", explicitScriptSrc).href; } catch {}
+    }
+    return `${SCRIPT_ORIGIN}/mesurer-bundle.js`;
+  };
 
-  const renderGridOverlay = () => {
-    const collapsed = dockEl.classList.contains("collapsed");
-    const active = state.gridOverlay.enabled && !collapsed;
-    gridBtn.classList.toggle("grid-active", state.gridOverlay.enabled);
-    gridBar.hidden = !active;
-    if (!active) {
-      gridOverlayEl.style.display = "none";
-      gridOverlayEl.innerHTML = "";
+  const loadAndToggleMesurer = async () => {
+    if (window.__DCD_MESURER__) {
+      window.__DCD_MESURER__.toggle();
       return;
     }
-    const cols = state.gridOverlay.columns;
-    gridBar.querySelectorAll("[data-grid-cols]").forEach((b) => {
-      b.classList.toggle("active", Number(b.dataset.gridCols) === cols);
-    });
-    gridWidthBtn.textContent = state.gridOverlay.fullWidth ? "Full" : "1260px";
-
-    gridOverlayEl.style.display = "flex";
-    gridOverlayEl.innerHTML = "";
-    const inner = document.createElement("div");
-    Object.assign(inner.style, {
-      width: "100%",
-      maxWidth: state.gridOverlay.fullWidth ? "100%" : "1260px",
-      height: "100%",
-      display: "grid",
-      gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-      gap: "16px",
-      pointerEvents: "none",
-    });
-    for (let i = 0; i < cols; i++) {
-      const col = document.createElement("div");
-      Object.assign(col.style, {
-        height: "100%",
-        background: "rgba(240, 90, 43, 0.06)",
-        borderLeft: "1px solid rgba(240, 90, 43, 0.22)",
-        borderRight: "1px solid rgba(240, 90, 43, 0.22)",
+    if (mesurerLoading) return;
+    mesurerLoading = true;
+    try {
+      if (typeof chrome !== "undefined" && chrome?.runtime?.sendMessage) {
+        const resp = await chrome.runtime.sendMessage({ type: "DCD_LOAD_MESURER" });
+        if (!resp?.ok) throw new Error(resp?.error || "Failed to load Measurer");
+        window.__DCD_MESURER__?.open?.();
+        return;
+      }
+      await new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = resolveMesurerUrl();
+        s.crossOrigin = "anonymous";
+        s.onload = () => { s.remove(); resolve(); };
+        s.onerror = () => { s.remove(); reject(new Error("Measurer blocked by CSP or network")); };
+        (document.head || document.documentElement).appendChild(s);
       });
-      inner.appendChild(col);
+      window.__DCD_MESURER__?.open?.();
+    } catch (err) {
+      setStatus(err?.message || "Could not launch Measurer", true);
+    } finally {
+      mesurerLoading = false;
     }
-    gridOverlayEl.appendChild(inner);
   };
 
-  gridBtn.addEventListener("click", () => {
-    state.gridOverlay.enabled = !state.gridOverlay.enabled;
-    renderGridOverlay();
-    setStatus(state.gridOverlay.enabled ? `Grid overlay: ${state.gridOverlay.columns} columns` : "Grid overlay hidden", "info");
+  window.addEventListener("dcd-mesurer:state", (e) => {
+    state.mesurerOpen = Boolean(e.detail?.open);
+    mesurerBtn.classList.toggle("mesurer-active", state.mesurerOpen);
+    renderDistanceOverlay();
   });
-  gridBar.querySelectorAll("[data-grid-cols]").forEach((b) => {
-    b.addEventListener("click", () => {
-      state.gridOverlay.columns = Number(b.dataset.gridCols) || 12;
-      renderGridOverlay();
-    });
-  });
-  gridWidthBtn.addEventListener("click", () => {
-    state.gridOverlay.fullWidth = !state.gridOverlay.fullWidth;
-    renderGridOverlay();
+
+  mesurerBtn.addEventListener("click", () => {
+    void loadAndToggleMesurer();
   });
 
   // --- Alt-Hover Pixel Distance Overlays (inspired by ibelick/mesurer, MIT License) ---
@@ -1734,7 +1696,7 @@
   };
 
   const renderDistanceOverlay = () => {
-    if (!state.altPressed || dockEl.classList.contains("collapsed")) {
+    if (!state.altPressed || dockEl.classList.contains("collapsed") || window.__DCD_MESURER__?.isOpen?.()) {
       measureOverlay.style.display = "none";
       measureOverlay.innerHTML = "";
       return;
@@ -2905,7 +2867,7 @@
     state.selectedEls = [];
     state.hoveredEl = null;
     state.altPressed = false;
-    state.gridOverlay.enabled = false;
+    if (window.__DCD_MESURER__?.isOpen?.()) window.__DCD_MESURER__.close();
 
     state.tokens = JSON.parse(JSON.stringify(state.initialTokens));
     if (state.fromServer) {
