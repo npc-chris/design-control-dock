@@ -50,6 +50,14 @@ We're actively preparing **Design Control Dock** for its **Chromium Web Store** 
 
 ## Run Locally with Two-Way File Sync
 
+Launch the local sync bridge in any project directory without cloning:
+
+```bash
+npx design-control-dock
+```
+
+Or run directly from source:
+
 ```bash
 git clone https://github.com/npc-chris/design-control-dock.git
 cd design-control-dock

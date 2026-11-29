@@ -479,16 +479,14 @@
         </div>
 
         <div class="install-box">
-          <h3>Run Locally from Source</h3>
-          <p style="color:var(--text-muted);font-size:13.5px;">Serve the demo page locally with Node.js, or load <code>dock.js</code> on another local dev server. (In-dock Sync to Code is marked Coming Soon; use the Export button to copy code.)</p>
+          <h3>Run Locally with npx or Source</h3>
+          <p style="color:var(--text-muted);font-size:13.5px;">Start the zero-dependency local dock server inside any project directory with <code>npx</code>, or drop <code>dock.js</code> onto another local dev server.</p>
           <div class="terminal-bay">
             <div class="term-head mono">
               <span>terminal</span>
               <button class="copy-mini" id="copyCliBtn" type="button" style="background:#23221f;color:#eceae2;border-color:#3a3833;">Copy CLI</button>
             </div>
-            <pre class="term-pre mono">git clone https://github.com/npc-chris/design-control-dock.git
-cd design-control-dock
-node sync-server.mjs</pre>
+            <pre class="term-pre mono">npx design-control-dock</pre>
           </div>
           <div class="terminal-bay">
             <div class="term-head mono">
@@ -555,7 +553,7 @@ node sync-server.mjs</pre>
       setTimeout(() => { btn.textContent = prev; }, 1600);
     };
     document.getElementById("copyCliBtn")?.addEventListener("click", (e) =>
-      copyFeedback(e.currentTarget, "git clone https://github.com/npc-chris/design-control-dock.git && cd design-control-dock && node sync-server.mjs")
+      copyFeedback(e.currentTarget, "npx design-control-dock")
     );
     document.getElementById("copyScriptBtn")?.addEventListener("click", (e) =>
       copyFeedback(e.currentTarget, '<script src="http://127.0.0.1:4321/dock.js" defer><\/script>')
