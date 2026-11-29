@@ -68,6 +68,7 @@
     showUnusedVars: false,
     rescanDirty: false,
     exportFormat: "ai-handoff",
+    captureFormat: "html-css",
     selectedEl: null,
     tokens: {},
     initialTokens: {},
@@ -398,7 +399,7 @@
     const MAX_SCAN_NODES = 1800;
     const walker = document.createTreeWalker(document.body || docEl, NodeFilter.SHOW_ELEMENT, {
       acceptNode(node) {
-        if (node.id === "design-control-dock-host" || node.id === "__dcd-live-style" || node.id === "__dcd-scoped-vars") {
+        if (node.id === "design-control-dock-host" || String(node.id || "").startsWith("__dcd-") || node.hasAttribute?.("data-dcd-overlay")) {
           return NodeFilter.FILTER_REJECT;
         }
         if (/^(SCRIPT|STYLE|NOSCRIPT|LINK|META|TEMPLATE)$/.test(node.tagName)) return NodeFilter.FILTER_REJECT;
@@ -1178,6 +1179,12 @@
         display: flex; justify-content: space-between; align-items: center; gap: 5px; min-width: 0;
       }
       .sel-badge .btn-sm { border-radius: 5px; }
+      .capture-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        padding: 3px 6px; border-radius: 7px; background: var(--dk-surface); border: 1px solid var(--dk-border);
+      }
+      .capture-bar .seg { margin-top: 0; flex: 1; }
+      .capture-bar-lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dk-muted); white-space: nowrap; }
       .sim-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #e5e2d8; cursor: pointer; }
       .sim-row code {
         font-family: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace;
@@ -1458,8 +1465,15 @@
   };
 
   // --- Overlays & Pins ---
+  const isDockOwnedNode = (node) => {
+    if (!node || node.nodeType !== 1) return false;
+    if (host.contains(node)) return true;
+    if (String(node.id || "").startsWith("__dcd-")) return true;
+    return Boolean(node.closest?.("[data-dcd-overlay]"));
+  };
   const makeBox = (border, bg) => {
     const d = document.createElement("div");
+    d.setAttribute("data-dcd-overlay", "true");
     Object.assign(d.style, {
       position: "fixed", pointerEvents: "none", zIndex: "2147483645",
       border, background: bg, borderRadius: "4px", display: "none",
@@ -1789,20 +1803,342 @@
     return { sec, inner };
   };
 
-  const captureElementSnippet = (el) => {
+  // --- Pluck-Style Deep Subtree CSS & Component Extraction (Capture v2) ---
+  const PLUCK_PROPS = [
+    "display", "position", "top", "right", "bottom", "left", "z-index",
+    "flex-direction", "flex-wrap", "justify-content", "align-items", "align-content",
+    "gap", "row-gap", "column-gap", "flex-grow", "flex-shrink", "flex-basis",
+    "grid-template-columns", "grid-template-rows", "grid-column", "grid-row",
+    "width", "min-width", "max-width", "height", "min-height", "max-height",
+    "padding-top", "padding-right", "padding-bottom", "padding-left",
+    "margin-top", "margin-right", "margin-bottom", "margin-left",
+    "box-sizing", "overflow", "border-radius",
+    "border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
+    "border-top-style", "border-right-style", "border-bottom-style", "border-left-style",
+    "border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
+    "background-color", "background-image", "color",
+    "font-family", "font-size", "font-weight", "line-height", "letter-spacing",
+    "text-align", "text-transform", "text-decoration-line", "white-space",
+    "box-shadow", "opacity", "backdrop-filter", "transform",
+    "fill", "stroke", "stroke-width", "object-fit", "aspect-ratio", "cursor",
+  ];
+  const BLOCK_TAGS = new Set([
+    "ADDRESS", "ARTICLE", "ASIDE", "BLOCKQUOTE", "DD", "DIV", "DL", "DT", "FIELDSET",
+    "FIGCAPTION", "FIGURE", "FOOTER", "FORM", "H1", "H2", "H3", "H4", "H5", "H6",
+    "HEADER", "HR", "LI", "MAIN", "NAV", "OL", "P", "PRE", "SECTION", "TABLE", "UL",
+  ]);
+  const DEFAULT_STYLE_CACHE = new Map();
+  let defaultProbeFrame = null;
+
+  const getFallbackDefaults = (tag) => ({
+    display: BLOCK_TAGS.has(tag) ? "block" : tag === "BUTTON" ? "inline-block" : "inline",
+    position: "static", top: "auto", right: "auto", bottom: "auto", left: "auto", "z-index": "auto",
+    "flex-direction": "row", "flex-wrap": "nowrap", "justify-content": "normal", "align-items": "normal", "align-content": "normal",
+    gap: "normal", "row-gap": "normal", "column-gap": "normal", "flex-grow": "0", "flex-shrink": "1", "flex-basis": "auto",
+    "grid-template-columns": "none", "grid-template-rows": "none", "grid-column": "auto", "grid-row": "auto",
+    width: "auto", "min-width": "0px", "max-width": "none", height: "auto", "min-height": "0px", "max-height": "none",
+    "padding-top": "0px", "padding-right": "0px", "padding-bottom": "0px", "padding-left": "0px",
+    "margin-top": "0px", "margin-right": "0px", "margin-bottom": "0px", "margin-left": "0px",
+    "box-sizing": "content-box", overflow: "visible", "border-radius": "0px",
+    "border-top-width": "0px", "border-right-width": "0px", "border-bottom-width": "0px", "border-left-width": "0px",
+    "border-top-style": "none", "border-right-style": "none", "border-bottom-style": "none", "border-left-style": "none",
+    "background-color": "rgba(0, 0, 0, 0)", "background-image": "none",
+    "text-align": "start", "text-transform": "none", "text-decoration-line": "none", "white-space": "normal",
+    "letter-spacing": "normal", "box-shadow": "none", opacity: "1", "backdrop-filter": "none", transform: "none",
+    fill: "rgb(0, 0, 0)", stroke: "none", "stroke-width": "1px", "object-fit": "fill", "aspect-ratio": "auto", cursor: "auto",
+  });
+
+  const getTagDefaultStyles = (tagName) => {
+    const tag = String(tagName || "DIV").toUpperCase();
+    if (DEFAULT_STYLE_CACHE.has(tag)) return DEFAULT_STYLE_CACHE.get(tag);
+    const defs = { ...getFallbackDefaults(tag) };
+    try {
+      if (!defaultProbeFrame || !document.contains(defaultProbeFrame)) {
+        defaultProbeFrame = document.createElement("iframe");
+        defaultProbeFrame.id = "__dcd-default-probe";
+        defaultProbeFrame.setAttribute("data-dcd-overlay", "true");
+        defaultProbeFrame.setAttribute("aria-hidden", "true");
+        defaultProbeFrame.setAttribute("tabindex", "-1");
+        defaultProbeFrame.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:0;height:0;border:0;visibility:hidden;pointer-events:none;";
+        document.documentElement.appendChild(defaultProbeFrame);
+      }
+      const doc = defaultProbeFrame.contentDocument;
+      const win = defaultProbeFrame.contentWindow;
+      if (doc && doc.body && win) {
+        const probe = doc.createElement(tag.toLowerCase());
+        doc.body.appendChild(probe);
+        const pcs = win.getComputedStyle(probe);
+        PLUCK_PROPS.forEach((p) => {
+          const v = pcs.getPropertyValue(p);
+          if (v) defs[p] = v;
+        });
+        probe.remove();
+      }
+    } catch {
+      // Strict frame/CSP fallback uses static defaults cleanly
+    }
+    DEFAULT_STYLE_CACHE.set(tag, defs);
+    return defs;
+  };
+
+  const collapseFourSides = (out, prefix, suffix = "") => {
+    const t = out[`${prefix}-top${suffix}`];
+    const r = out[`${prefix}-right${suffix}`];
+    const b = out[`${prefix}-bottom${suffix}`];
+    const l = out[`${prefix}-left${suffix}`];
+    if ([t, r, b, l].some((v) => v === undefined)) return;
+    if (t === r && r === b && b === l) {
+      out[`${prefix}${suffix}`] = t;
+    } else if (t === b && r === l) {
+      out[`${prefix}${suffix}`] = `${t} ${r}`;
+    } else {
+      out[`${prefix}${suffix}`] = `${t} ${r} ${b} ${l}`;
+    }
+    delete out[`${prefix}-top${suffix}`];
+    delete out[`${prefix}-right${suffix}`];
+    delete out[`${prefix}-bottom${suffix}`];
+    delete out[`${prefix}-left${suffix}`];
+  };
+
+  const extractMeaningfulStyles = (el, parentCs = null) => {
     const cs = getComputedStyle(el);
-    const picked = [
-      "display", "flex-direction", "justify-content", "align-items", "gap",
-      "padding", "margin", "border-radius", "border",
-      "background-color", "color", "font-family", "font-size", "font-weight", "line-height",
-      "box-shadow", "max-width",
-    ];
-    const cssLines = picked.map((p) => `  ${p}: ${cs.getPropertyValue(p)};`).join("\n");
-    const htmlStr = el.outerHTML
-      .replace(/\sdata-dcd="[^"]*"/g, "")
-      .replace(/src="data:[^"]{60,}"/g, 'src="data:[omitted-base64]"')
-      .slice(0, 2500);
-    return `# Web Capture Component\n\n## HTML\n\`\`\`html\n${htmlStr}\n\`\`\`\n\n## Computed Styles\n\`\`\`css\n${getUniqueSelector(el)} {\n${cssLines}\n}\n\`\`\``;
+    const defs = getTagDefaultStyles(el.tagName);
+    const disp = cs.getPropertyValue("display");
+    const pos = cs.getPropertyValue("position");
+    const isFlex = disp.includes("flex");
+    const isGrid = disp.includes("grid");
+    const isFlexChild = Boolean(parentCs && parentCs.getPropertyValue("display").includes("flex"));
+    const isGridChild = Boolean(parentCs && parentCs.getPropertyValue("display").includes("grid"));
+    const isSvg = el instanceof SVGElement;
+    const isMedia = /^(IMG|VIDEO|CANVAS)$/.test(el.tagName);
+    const out = {};
+
+    for (const prop of PLUCK_PROPS) {
+      if (!isFlex && /^(flex-direction|flex-wrap|justify-content|align-items|align-content)$/.test(prop)) continue;
+      if (!isFlex && !isGrid && /^(gap|row-gap|column-gap)$/.test(prop)) continue;
+      if (!isFlexChild && /^(flex-grow|flex-shrink|flex-basis)$/.test(prop)) continue;
+      if (!isGrid && /^grid-template-/.test(prop)) continue;
+      if (!isGridChild && /^(grid-column|grid-row)$/.test(prop)) continue;
+      if (pos === "static" && /^(top|right|bottom|left|z-index)$/.test(prop)) continue;
+      if (!isSvg && /^(fill|stroke|stroke-width)$/.test(prop)) continue;
+      if (!isMedia && prop === "object-fit") continue;
+
+      const val = cs.getPropertyValue(prop);
+      if (!val) continue;
+      if (prop === "background-color" && (val === "rgba(0, 0, 0, 0)" || val === "transparent")) continue;
+      if (prop === "box-sizing" && val === "content-box") continue;
+      if (prop === "overflow" && val === "visible") continue;
+      if (prop === "opacity" && val === "1") continue;
+      if (prop === "border-radius" && val === "0px") continue;
+      if (/^(background-image|box-shadow|transform|backdrop-filter|text-decoration-line|text-transform)$/.test(prop) && val === "none") continue;
+      if (prop === "width" || prop === "height") {
+        // Only emit explicit dimensions on leaf media/controls or when constrained
+        if (!isMedia && !/^(INPUT|TEXTAREA|SELECT|BUTTON|SVG)$/.test(el.tagName) && !el.style[toCamel(prop)]) continue;
+      }
+      if (/^border-(top|right|bottom|left)-(style|color)$/.test(prop)) {
+        const side = prop.split("-")[1];
+        if (cs.getPropertyValue(`border-${side}-width`) === "0px" || cs.getPropertyValue(`border-${side}-style`) === "none") continue;
+      }
+      if (/^border-(top|right|bottom|left)-width$/.test(prop) && val === "0px") continue;
+      if (parentCs && /^(color|font-family|font-size|font-weight|line-height|letter-spacing|text-align|white-space)$/.test(prop)) {
+        if (val === parentCs.getPropertyValue(prop) && el.children.length > 0) continue;
+      }
+      if (defs[prop] !== undefined && val === defs[prop]) {
+        // Always keep display:flex/grid or non-inline color/font on root
+        if (parentCs || !/^(color|font-family|font-size)$/.test(prop)) continue;
+      }
+      out[prop] = val;
+    }
+
+    collapseFourSides(out, "padding");
+    collapseFourSides(out, "margin");
+    const bw = out["border-top-width"], bs = out["border-top-style"], bc = out["border-top-color"];
+    if (bw && bw === out["border-right-width"] && bw === out["border-bottom-width"] && bw === out["border-left-width"] &&
+        bs && bs === out["border-right-style"] && bs === out["border-bottom-style"] && bs === out["border-left-style"] &&
+        bc && bc === out["border-right-color"] && bc === out["border-bottom-color"] && bc === out["border-left-color"]) {
+      out.border = `${bw} ${bs} ${bc}`;
+      ["top", "right", "bottom", "left"].forEach((s) => {
+        delete out[`border-${s}-width`];
+        delete out[`border-${s}-style`];
+        delete out[`border-${s}-color`];
+      });
+    }
+    return out;
+  };
+
+  const VOID_HTML_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+  const KEEP_CAPTURE_ATTRS = new Set(["id", "type", "name", "placeholder", "href", "src", "alt", "role", "title", "disabled", "checked", "value"]);
+
+  const sanitizeInlineSvg = (svgEl) => {
+    const clone = svgEl.cloneNode(true);
+    clone.removeAttribute("data-dcd");
+    clone.querySelectorAll("[data-dcd]").forEach((n) => n.removeAttribute("data-dcd"));
+    return clone.outerHTML;
+  };
+
+  const pluckSubtree = (rootEl, opts = { maxNodes: 80 }) => {
+    const cssRules = [];
+    const jsxHints = [];
+    const palette = new Set();
+    const fonts = new Set();
+    let nodeCount = 0;
+    let classIdx = 0;
+    let truncated = false;
+
+    const walk = (el, parentCs, depth) => {
+      if (isDockOwnedNode(el)) return { html: "", jsx: "" };
+      if (nodeCount >= opts.maxNodes) {
+        truncated = true;
+        return { html: "", jsx: "" };
+      }
+      nodeCount++;
+
+      const tag = el.tagName.toLowerCase();
+      if (tag === "svg") {
+        const svgMarkup = sanitizeInlineSvg(el);
+        return { html: svgMarkup, jsx: svgMarkup.replace(/\bclass=/g, "className=").replace(/\bstroke-width=/g, "strokeWidth=").replace(/\bstroke-linecap=/g, "strokeLinecap=").replace(/\bstroke-linejoin=/g, "strokeLinejoin=").replace(/\bfill-rule=/g, "fillRule=").replace(/\bclip-rule=/g, "clipRule=") };
+      }
+
+      const cs = getComputedStyle(el);
+      const styles = extractMeaningfulStyles(el, parentCs);
+      if (styles.color) palette.add(styles.color);
+      if (styles["background-color"]) palette.add(styles["background-color"]);
+      if (styles["font-family"]) fonts.add(styles["font-family"].split(",")[0].trim().replace(/^["']|["']$/g, ""));
+
+      let hookClass = "";
+      const entries = Object.entries(styles);
+      if (entries.length) {
+        hookClass = `dcd-c${classIdx++}`;
+        cssRules.push(`.${hookClass} {\n${entries.map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}`);
+      }
+
+      const origClasses = (typeof el.className === "string" ? el.className : "").trim().split(/\s+/).filter((c) => c && !c.startsWith("dcd-"));
+      const attrParts = [];
+      const jsxAttrParts = [];
+      const mergedClasses = [...origClasses, ...(hookClass ? [hookClass] : [])].join(" ");
+      if (mergedClasses) attrParts.push(`class="${escHtml(mergedClasses)}"`);
+
+      const camelMap = {};
+      entries.forEach(([k, v]) => { camelMap[toCamel(k)] = v; });
+      const twCls = entries.length ? mapCssToTailwind(camelMap) : origClasses.join(" ");
+      if (twCls) {
+        jsxAttrParts.push(`className="${escHtml(twCls)}"`);
+        if (hookClass) jsxHints.push({ selector: hookClass, tailwind: twCls });
+      }
+
+      for (const attr of Array.from(el.attributes)) {
+        const name = attr.name.toLowerCase();
+        if (name === "class" || name === "style" || name === "data-dcd" || name === "contenteditable") continue;
+        if (!KEEP_CAPTURE_ATTRS.has(name) && !name.startsWith("aria-")) continue;
+        let val = attr.value;
+        if (name === "src" && /^data:/i.test(val) && val.length > 80) val = "data:[omitted-base64]";
+        const safe = `${name}="${escHtml(val)}"`;
+        attrParts.push(safe);
+        jsxAttrParts.push(safe);
+      }
+
+      const indent = "  ".repeat(depth);
+      const htmlOpen = `<${tag}${attrParts.length ? " " + attrParts.join(" ") : ""}>`;
+      const jsxOpen = `<${tag}${jsxAttrParts.length ? " " + jsxAttrParts.join(" ") : ""}${VOID_HTML_TAGS.has(tag) ? " />" : ">"}`;
+
+      if (VOID_HTML_TAGS.has(tag)) {
+        return { html: htmlOpen, jsx: jsxOpen };
+      }
+
+      const htmlKids = [];
+      const jsxKids = [];
+      for (const child of Array.from(el.childNodes)) {
+        if (child.nodeType === 3) {
+          const txt = child.nodeValue.replace(/\s+/g, " ");
+          if (txt.trim()) {
+            const safeTxt = escHtml(txt.trim());
+            htmlKids.push(safeTxt);
+            jsxKids.push(safeTxt);
+          }
+        } else if (child.nodeType === 1) {
+          const res = walk(child, cs, depth + 1);
+          if (res.html) htmlKids.push(res.html);
+          if (res.jsx) jsxKids.push(res.jsx);
+        }
+      }
+
+      const onlyText = htmlKids.length <= 1 && !String(htmlKids[0] || "").startsWith("<");
+      if (!htmlKids.length) {
+        return { html: `${htmlOpen}</${tag}>`, jsx: `${jsxOpen}</${tag}>` };
+      }
+      if (onlyText) {
+        return { html: `${htmlOpen}${htmlKids[0]}</${tag}>`, jsx: `${jsxOpen}${jsxKids[0]}</${tag}>` };
+      }
+      return {
+        html: `${htmlOpen}\n${htmlKids.map((k) => `${indent}  ${k}`).join("\n")}\n${indent}</${tag}>`,
+        jsx: `${jsxOpen}\n${jsxKids.map((k) => `${indent}  ${k}`).join("\n")}\n${indent}</${tag}>`,
+      };
+    };
+
+    const built = walk(rootEl, null, 0);
+    return {
+      html: built.html,
+      jsx: built.jsx,
+      css: cssRules.join("\n\n"),
+      nodeCount,
+      truncated,
+      palette: Array.from(palette).slice(0, 12),
+      fonts: Array.from(fonts).slice(0, 6),
+      jsxHints,
+    };
+  };
+
+  const captureElementSnippet = (el, format = state.captureFormat) => {
+    const plucked = pluckSubtree(el);
+    const sel = getUniqueSelector(el);
+    const rect = el.getBoundingClientRect();
+    const dims = `${Math.round(rect.width)}×${Math.round(rect.height)}`;
+    const truncNote = plucked.truncated ? `\n<!-- Truncated at ${plucked.nodeCount} nodes -->` : "";
+
+    if (format === "react-tailwind") {
+      return [
+        `// Component Capture (${sel} · ${dims})`,
+        `// Palette: ${plucked.palette.join(", ") || "inherited"}`,
+        "```jsx",
+        `${plucked.jsx}${truncNote}`,
+        "```",
+        ...(plucked.css ? ["", "/* Pruned Reference CSS (for non-utility / exact rules) */", "```css", plucked.css, "```"] : []),
+      ].join("\n");
+    }
+
+    if (format === "ai-prompt") {
+      return [
+        `# Rebuild Component: \`${sel}\``,
+        `- **Source:** ${location.href}`,
+        `- **Dimensions:** ${dims} (${plucked.nodeCount} nodes${plucked.truncated ? ", truncated" : ""})`,
+        `- **Colors:** ${plucked.palette.map((c) => `\`${c}\``).join(", ") || "inherited"}`,
+        `- **Fonts:** ${plucked.fonts.map((f) => `\`${f}\``).join(", ") || "inherited"}`,
+        "",
+        "## HTML Structure",
+        "```html",
+        `${plucked.html}${truncNote}`,
+        "```",
+        "",
+        "## Pruned Computed CSS",
+        "```css",
+        plucked.css || "/* Inherits browser/parent defaults */",
+        "```",
+      ].join("\n");
+    }
+
+    return [
+      `# Web Capture Component (${sel} · ${dims})`,
+      "",
+      "## HTML",
+      "```html",
+      `${plucked.html}${truncNote}`,
+      "```",
+      "",
+      "## Pruned CSS",
+      "```css",
+      plucked.css || "/* Inherits browser/parent defaults */",
+      "```",
+    ].join("\n");
   };
 
   // --- Render Tabs ---
@@ -1946,14 +2282,39 @@
       capBtn.textContent = "Capture";
       capBtn.addEventListener("click", async () => {
         try {
-          await navigator.clipboard.writeText(captureElementSnippet(el));
-          setStatus("Captured HTML + Computed CSS");
+          await navigator.clipboard.writeText(captureElementSnippet(el, state.captureFormat));
+          setStatus(`Captured ${state.captureFormat === "react-tailwind" ? "React+TW" : state.captureFormat === "ai-prompt" ? "AI Prompt" : "HTML+CSS"}`);
         } catch {
           setStatus("Clipboard blocked by browser", true);
         }
       });
       badge.append(selSpan, upBtn, capBtn);
       bodyEl.appendChild(badge);
+
+      // Capture v2 Format Selector
+      const capBar = document.createElement("div");
+      capBar.className = "capture-bar";
+      capBar.innerHTML = `<span class="capture-bar-lbl">Pluck</span>`;
+      const capSeg = document.createElement("div");
+      capSeg.className = "seg";
+      [
+        ["html-css", "HTML+CSS"],
+        ["react-tailwind", "React+TW"],
+        ["ai-prompt", "AI Prompt"],
+      ].forEach(([fmtId, lbl]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `seg-btn ${state.captureFormat === fmtId ? "active" : ""}`;
+        b.dataset.capFmt = fmtId;
+        b.textContent = lbl;
+        b.addEventListener("click", () => {
+          state.captureFormat = fmtId;
+          capSeg.querySelectorAll(".seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.capFmt === fmtId));
+        });
+        capSeg.appendChild(b);
+      });
+      capBar.appendChild(capSeg);
+      bodyEl.appendChild(capBar);
 
       // Apply to similar checkbox
       const simWrap = document.createElement("label");
@@ -2724,7 +3085,7 @@
   commentBtn.addEventListener("click", () => setMode("comment"));
 
   document.addEventListener("mousemove", (e) => {
-    if (state.mode === "idle" || host.contains(e.target)) return;
+    if (state.mode === "idle" || isDockOwnedNode(e.target)) return;
     const r = e.target.getBoundingClientRect();
     Object.assign(hoverBox.style, {
       display: "block", left: `${r.left}px`, top: `${r.top}px`,
@@ -2733,7 +3094,7 @@
   }, true);
 
   document.addEventListener("click", (e) => {
-    if (state.mode === "idle" || host.contains(e.target)) return;
+    if (state.mode === "idle" || isDockOwnedNode(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
 
@@ -2753,6 +3114,7 @@
       const sel = getUniqueSelector(e.target);
       const rect = e.target.getBoundingClientRect();
       const pin = document.createElement("div");
+      pin.setAttribute("data-dcd-overlay", "true");
       pin.textContent = String(id);
       Object.assign(pin.style, {
         position: "fixed", width: "20px", height: "20px", borderRadius: "50%",
@@ -2778,7 +3140,7 @@
   }, true);
 
   document.addEventListener("dblclick", (e) => {
-    if (host.contains(e.target)) return;
+    if (isDockOwnedNode(e.target)) return;
     const el = e.target;
     if (VOID_OR_REPLACED.has(el.tagName) || el instanceof SVGElement) return;
     if (state.mode !== "pick" && state.selectedEl !== el) return;
@@ -2899,6 +3261,7 @@
       if (liveSheet) liveSheet.textContent = "";
       const scopedSheet = document.getElementById("__dcd-scoped-vars");
       if (scopedSheet) scopedSheet.textContent = "";
+      if (defaultProbeFrame) { defaultProbeFrame.remove(); defaultProbeFrame = null; }
       state.activeComputed.clear();
 
       for (const [el, snap] of state.elementSnapshots.entries()) {
@@ -3289,7 +3652,7 @@
       }
       if (m.type === "childList") {
         for (const n of m.addedNodes) {
-          if (n.nodeType === 1 && n.id !== "design-control-dock-host" && !String(n.id || "").startsWith("__dcd-")) addedEls++;
+          if (n.nodeType === 1 && !isDockOwnedNode(n)) addedEls++;
         }
       }
     }
