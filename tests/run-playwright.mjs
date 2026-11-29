@@ -306,6 +306,8 @@ try {
   await runCase("6. Mesurer Alt-hover distances & Toggle Measurer (no Comments)", async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
     await page.goto(`http://127.0.0.1:${mainPort}/index.html`, { waitUntil: "networkidle" });
     await waitForDock(page);
 
@@ -319,6 +321,17 @@ try {
     await page.keyboard.up("Alt");
     assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("__dcd-measure-overlay")).display), "none");
 
+    // Simulate webpage where another extension exposes window.chrome.runtime.sendMessage without runtime.id
+    await page.evaluate(() => {
+      window.chrome = {
+        runtime: {
+          sendMessage() {
+            throw new TypeError("chrome.runtime.sendMessage() called from a webpage must specify an Extension ID");
+          },
+        },
+      };
+    });
+
     // Toggle Measurer on -> mounts Shadow DOM toolbar with NO Comments button
     await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("mesurerBtn").click());
     await page.waitForFunction(() => Boolean(document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelector("[data-mesurer-root]")));
@@ -326,22 +339,28 @@ try {
       const sr = document.getElementById("dcd-mesurer-host").shadowRoot;
       const commentBtns = sr.querySelectorAll('[aria-label*="Comment" i], [data-mesurer-comment-ui]');
       const btns = sr.querySelectorAll("button").length;
-      const dockActive = document.getElementById("design-control-dock-host").shadowRoot.getElementById("mesurerBtn").classList.contains("mesurer-active");
-      return { commentCount: commentBtns.length, btns, dockActive };
+      const dockSr = document.getElementById("design-control-dock-host").shadowRoot;
+      const dockActive = dockSr.getElementById("mesurerBtn").classList.contains("mesurer-active");
+      const statusText = dockSr.getElementById("status").textContent.trim();
+      return { commentCount: commentBtns.length, btns, dockActive, statusText };
     });
     assert.equal(mInfo.commentCount, 0, "Comments UI must not exist inside embedded Measurer");
     assert.ok(mInfo.btns > 5, "Expected Mesurer toolbar buttons to render");
     assert.equal(mInfo.dockActive, true, "Expected mesurerBtn active state");
+    assert.equal(mInfo.statusText, "", `Expected no error status, got ${mInfo.statusText}`);
 
     // Pressing 'm' should not activate comment mode
     await page.keyboard.press("m");
     const hasCommentDraft = await page.evaluate(() => Boolean(document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelector("[data-mesurer-comment-ui]")));
     assert.equal(hasCommentDraft, false);
 
-    // Toggle Measurer off cleanly
+    // Toggle Measurer off cleanly, then re-open cleanly
     await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("mesurerBtn").click());
     await page.waitForFunction(() => !document.getElementById("dcd-mesurer-host"));
     assert.equal(await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("mesurerBtn").classList.contains("mesurer-active")), false);
+    await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("mesurerBtn").click());
+    await page.waitForFunction(() => Boolean(document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelector("[data-mesurer-root]")));
+    assert.deepStrictEqual(pageErrors, [], `Unexpected pageerror(s): ${JSON.stringify(pageErrors)}`);
     await context.close();
   });
 
