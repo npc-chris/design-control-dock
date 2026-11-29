@@ -2223,6 +2223,127 @@
       .join("\n\n");
   };
 
+  // --- Cropped Component Screenshot (Extension captureVisibleTab) ---
+  const computeSelectionRect = (els, pad = 6) => {
+    const valid = (els || []).filter((n) => n && document.contains(n));
+    if (!valid.length) return null;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    valid.forEach((n) => {
+      const r = n.getBoundingClientRect();
+      if (r.width <= 0 && r.height <= 0) return;
+      minX = Math.min(minX, r.left);
+      minY = Math.min(minY, r.top);
+      maxX = Math.max(maxX, r.right);
+      maxY = Math.max(maxY, r.bottom);
+    });
+    if (!Number.isFinite(minX)) return null;
+    const left = Math.max(0, Math.floor(minX - pad));
+    const top = Math.max(0, Math.floor(minY - pad));
+    const right = Math.min(window.innerWidth, Math.ceil(maxX + pad));
+    const bottom = Math.min(window.innerHeight, Math.ceil(maxY + pad));
+    return { left, top, width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
+  };
+
+  const cropDataUrlToBlob = (dataUrl, rect, dpr = window.devicePixelRatio || 1) =>
+    new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const sx = Math.max(0, Math.round(rect.left * dpr));
+          const sy = Math.max(0, Math.round(rect.top * dpr));
+          const sw = Math.max(1, Math.min(img.width - sx, Math.round(rect.width * dpr)));
+          const sh = Math.max(1, Math.min(img.height - sy, Math.round(rect.height * dpr)));
+          const canvas = document.createElement("canvas");
+          canvas.width = sw;
+          canvas.height = sh;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+          canvas.toBlob((blob) => {
+            if (blob) resolve({ blob, width: sw, height: sh });
+            else reject(new Error("Canvas PNG encoding failed"));
+          }, "image/png");
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.onerror = () => reject(new Error("Failed to decode captured tab image"));
+      img.src = dataUrl;
+    });
+
+  const captureComponentScreenshot = async (els) => {
+    const targets = (els || []).filter((n) => n && document.contains(n));
+    const code = targets.length > 1
+      ? captureGroupSnippet(targets, state.captureFormat)
+      : captureElementSnippet(targets[0] || state.selectedEl, state.captureFormat);
+    const rect = computeSelectionRect(targets);
+    const hasOverride = typeof window.__DCD_CAPTURE_TAB_OVERRIDE__ === "function";
+    const hasExtensionApi = typeof chrome !== "undefined" && Boolean(chrome?.runtime?.sendMessage);
+
+    if (!rect) {
+      setStatus("Element has zero visible area", true);
+      return null;
+    }
+    if (!hasOverride && !hasExtensionApi) {
+      try { await navigator.clipboard.writeText(code); } catch {}
+      setStatus("Screenshot requires Chromium Extension — copied code", "info");
+      return { fallbackCodeOnly: true, code, rect };
+    }
+
+    const hiddenRestore = [];
+    const hideEl = (node) => {
+      if (!node) return;
+      hiddenRestore.push([node, node.style.visibility]);
+      node.style.visibility = "hidden";
+    };
+    hideEl(host);
+    document.querySelectorAll('[data-dcd-overlay="true"]').forEach(hideEl);
+
+    let dataUrl = "";
+    try {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      if (hasOverride) {
+        dataUrl = await window.__DCD_CAPTURE_TAB_OVERRIDE__(rect);
+      } else {
+        const resp = await chrome.runtime.sendMessage({ type: "DCD_CAPTURE_VISIBLE_TAB" });
+        if (!resp?.ok || !resp.dataUrl) throw new Error(resp?.error || "captureVisibleTab failed");
+        dataUrl = resp.dataUrl;
+      }
+    } finally {
+      hiddenRestore.forEach(([node, prev]) => {
+        if (prev) node.style.visibility = prev;
+        else node.style.removeProperty("visibility");
+      });
+    }
+
+    const dpr = window.devicePixelRatio || 1;
+    const { blob, width, height } = await cropDataUrlToBlob(dataUrl, rect, dpr);
+    let copiedBoth = false;
+    if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "image/png": blob,
+            "text/plain": new Blob([code], { type: "text/plain" }),
+          }),
+        ]);
+        copiedBoth = true;
+      } catch {}
+    }
+    if (!copiedBoth) {
+      try { await navigator.clipboard.writeText(code); } catch {}
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `dcd-component-${width}x${height}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Downloaded PNG (${width}×${height}) + copied code`);
+      return { blob, width, height, code, downloaded: true };
+    }
+    setStatus(`Copied PNG (${width}×${height}) + code`);
+    return { blob, width, height, code, downloaded: false };
+  };
+
   // --- Render Tabs ---
   const render = () => {
     notesTab.innerHTML = state.comments.length > 0
@@ -2468,6 +2589,21 @@
         capSeg.appendChild(b);
       });
       capBar.appendChild(capSeg);
+      const shotBtn = document.createElement("button");
+      shotBtn.type = "button";
+      shotBtn.className = "mini-btn";
+      shotBtn.id = "shotCodeBtn";
+      shotBtn.textContent = "Shot+Code";
+      shotBtn.title = "Copy cropped component PNG + code (Chromium Extension)";
+      shotBtn.addEventListener("click", async () => {
+        try {
+          const targets = state.selectedEls.length > 1 ? state.selectedEls : [el];
+          await captureComponentScreenshot(targets);
+        } catch (err) {
+          setStatus(err?.message || "Screenshot failed", true);
+        }
+      });
+      capBar.appendChild(shotBtn);
       bodyEl.appendChild(capBar);
 
       // Apply to similar checkbox
