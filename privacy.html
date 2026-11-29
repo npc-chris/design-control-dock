@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy · Design Control Dock</title>
+  <meta name="description" content="Privacy Policy for the Design Control Dock Chromium extension. Zero telemetry, zero personal data collection, 100% client-side in-memory execution." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='0.75' y='0.75' width='22.5' height='22.5' rx='6' fill='%230C0D10' stroke='%232B2A27' stroke-width='1.5'/%3E%3Cpath d='M4.5 16.5V7.5A3 3 0 0 1 7.5 4.5H16.5' stroke='%238E8B82' stroke-width='3' stroke-linecap='round'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M12 9H18A3 3 0 0 1 21 12V18A3 3 0 0 1 18 21H12A3 3 0 0 1 9 18V12A3 3 0 0 1 12 9ZM13.5 12A1.5 1.5 0 0 0 12 13.5V16.5A1.5 1.5 0 0 0 13.5 18H16.5A1.5 1.5 0 0 0 18 16.5V13.5A1.5 1.5 0 0 0 16.5 12H13.5Z' fill='%23F4F2EC'/%3E%3Crect x='13.5' y='13.5' width='3' height='3' rx='1.5' fill='%23F05A2B'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./tokens.css" />
+  <style>
+    :root {
+      --bg-recessed: #eae6dc;
+      --bg-code: #141413;
+      --border-code: #2b2a27;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: var(--font-size-body);
+      line-height: var(--line-height-body);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre, kbd, .mono {
+      font-family: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shell {
+      max-width: 900px;
+      margin: 0 auto;
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .masthead {
+      position: sticky; top: 0; z-index: 40; height: 52px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(244, 242, 236, 0.90);
+      backdrop-filter: blur(12px);
+    }
+    .masthead-inner {
+      max-width: 900px; margin: 0 auto; height: 100%; padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 14px; letter-spacing: -0.02em; color: var(--text-primary); }
+    .ver-tag { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 20px; font-size: 13px; color: var(--text-muted); }
+    .nav-links a { color: var(--text-muted); }
+    .nav-links a:hover { color: var(--text-primary); text-decoration: none; }
+
+    main {
+      flex: 1;
+      padding: 48px 24px 64px;
+    }
+
+    .policy-header {
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .policy-kicker {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+    .policy-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .section {
+      margin-bottom: 32px;
+    }
+    h2 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+    p {
+      margin-bottom: 14px;
+      color: var(--text-secondary);
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+    ul {
+      margin: 12px 0 16px 20px;
+      color: var(--text-secondary);
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+
+    .callout {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 16px 20px;
+      margin: 24px 0;
+    }
+    .callout p {
+      margin: 0;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .foot {
+      border-top: 1px solid var(--border-subtle);
+      padding: 24px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-surface);
+    }
+    .foot a { color: var(--text-muted); }
+    .foot a:hover { color: var(--text-primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div class="masthead-inner">
+        <a href="./" class="brand">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="0.75" y="0.75" width="22.5" height="22.5" rx="6" fill="#0C0D10" stroke="#2B2A27" stroke-width="1.5"/>
+            <path d="M4.5 16.5V7.5A3 3 0 0 1 7.5 4.5H16.5" stroke="#8E8B82" stroke-width="3" stroke-linecap="round"/>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 9H18A3 3 0 0 1 21 12V18A3 3 0 0 1 18 21H12A3 3 0 0 1 12 9ZM13.5 12A1.5 1.5 0 0 0 12 13.5V16.5A1.5 1.5 0 0 0 13.5 18H16.5A1.5 1.5 0 0 0 18 16.5V13.5A1.5 1.5 0 0 0 16.5 12H13.5Z" fill="#F4F2EC"/>
+            <rect x="13.5" y="13.5" width="3" height="3" rx="1.5" fill="#F05A2B"/>
+          </svg>
+          <span>Design Control Dock</span>
+          <span class="ver-tag mono">v4.0.0</span>
+        </a>
+        <nav class="nav-links">
+          <a href="./">Home</a>
+          <a href="https://github.com/npc-chris/design-control-dock" target="_blank" rel="noreferrer">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="policy-header">
+        <div class="policy-kicker">Compliance &amp; Trust</div>
+        <h1>Privacy Policy</h1>
+        <div class="policy-meta mono">Effective Date: November 29, 2026 · Version 4.0.0</div>
+      </div>
+
+      <div class="callout">
+        <p>Summary: Design Control Dock operates 100% locally in your browser. We do not collect, store, transmit, or monetize any personal data, web browsing history, cookies, credentials, or telemetry.</p>
+      </div>
+
+      <div class="section">
+        <h2>1. Overview and Core Philosophy</h2>
+        <p>Design Control Dock ("the Extension") is an open-source browser extension designed for frontend engineers, product designers, and design system maintainers to inspect and tweak CSS variables and DOM styles in real time. We believe developer tools should respect user privacy completely.</p>
+      </div>
+
+      <div class="section">
+        <h2>2. Data Collection and Transmission</h2>
+        <p><strong>Design Control Dock collects zero personal information.</strong> Specifically:</p>
+        <ul>
+          <li><strong>No Personal Identifiable Information (PII):</strong> We do not ask for or collect your name, email, IP address, user accounts, or credentials.</li>
+          <li><strong>No Browsing History or URLs:</strong> The Extension does not track, record, or transmit the websites you visit or the URLs of the tabs you inspect.</li>
+          <li><strong>No Keystroke or Form Logging:</strong> The Extension does not log keystrokes, input field entries, or sensitive page contents. Inline copy edits made via the Element inspector are kept strictly inside your tab's live DOM.</li>
+          <li><strong>No Analytics or Third-Party Trackers:</strong> The Extension contains no tracking pixels, Google Analytics, telemetry pings, or third-party tracking libraries.</li>
+          <li><strong>No Remote Code Execution:</strong> All scripts and styles are bundled locally within the extension archive. The extension does not load remote scripts or dynamic code at runtime.</li>
+        </ul>
+      </div>
+
+      <div class="section">
+        <h2>3. Permissions and Technical Justification</h2>
+        <p>The Extension requests only two minimal permissions in its Manifest V3 specification:</p>
+        <ul>
+          <li><strong><code>activeTab</code>:</strong> Granted only when you explicitly click the Design Control Dock toolbar icon. This permission is used exclusively to access the current document object model (DOM) to display the floating control dock overlay. Access terminates when you close or reload the tab.</li>
+          <li><strong><code>scripting</code>:</strong> Used solely to inject the self-contained dock user interface (<code>dock.js</code>) into the tab you selected upon clicking the action button.</li>
+        </ul>
+        <p>The Extension intentionally does not request broad host permissions (such as <code>&lt;all_urls&gt;</code>), background data sync, cookie access, or web request interception.</p>
+      </div>
+
+      <div class="section">
+        <h2>4. Data Storage and Retention</h2>
+        <p>All token mutations, style overrides, and annotations created during a session are stored transiently in the active page's memory. When you reload the page, close the browser tab, or click the "Reset Overrides" button, all modified styles and tokens are immediately cleared. No data persists to external storage or remote databases.</p>
+      </div>
+
+      <div class="section">
+        <h2>5. Clipboard Operations</h2>
+        <p>When you click "Copy Handoff" or export format buttons (AI Handoff Markdown, CSS rules, Tailwind hints, or W3C DTCG JSON), the Extension writes the formatted design diff directly to your operating system clipboard via the standard browser <code>navigator.clipboard.writeText</code> API. The extension never reads from your clipboard.</p>
+      </div>
+
+      <div class="section">
+        <h2>6. Third-Party Links</h2>
+        <p>The Extension's documentation and landing page link to third-party services such as GitHub. We encourage you to review the privacy policies of any third-party websites you visit.</p>
+      </div>
+
+      <div class="section">
+        <h2>7. Open Source Verification</h2>
+        <p>Design Control Dock is free, open-source software licensed under the MIT License. Anyone can audit the complete source code and verify that no telemetry or network requests are made:</p>
+        <p><a href="https://github.com/npc-chris/design-control-dock" target="_blank" rel="noreferrer">https://github.com/npc-chris/design-control-dock</a></p>
+      </div>
+
+      <div class="section">
+        <h2>8. Contact</h2>
+        <p>If you have questions or feedback regarding this Privacy Policy or the security of Design Control Dock, please open an issue on the GitHub repository or contact the project maintainers via GitHub.</p>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <span class="mono">Design Control Dock · MIT License</span>
+      <div class="foot-links">
+        <a href="./">Home</a>
+        <a href="https://github.com/npc-chris/design-control-dock" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
