@@ -42,6 +42,12 @@ Design Control Dock is built around minimal privileges and local-only execution:
    - External site syncs (`fromServer !== true`) cannot overwrite root `tokens.json` / `tokens.css`; outputs are isolated under `captures/` using strict allowlisted hostnames (`[a-z0-9.-]`) and verified to stay inside `CAPTURES_DIR`.
    - Emits `Access-Control-Allow-Private-Network: true` intentionally for local-only developer sync while keeping writes scoped to the local dock directory.
 
+4. **Encrypted Client-Side Site Mods (`Mods` Tab):**
+   - Saved site mods never leave the user's machine and never store plaintext styles, tokens, or notes in `localStorage`.
+   - Uses native Web Crypto (`crypto.subtle`) **AES-256-GCM** with a fresh random 96-bit IV per write and a non-extractable 256-bit `CryptoKey` stored in IndexedDB (`__dcd_vault_db`).
+   - Passphrase-locked vaults and portable `.dcdmod.json` files derive keys via **PBKDF2-SHA256** (250,000 iterations, random 128-bit salt).
+   - Refuses persistence on insecure non-localhost plain HTTP origins where `window.isSecureContext` / `crypto.subtle` is unavailable.
+
 ---
 
 ## Planned Security Automation (Deferred)
