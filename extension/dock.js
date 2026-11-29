@@ -60,6 +60,7 @@
     transp: `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="6" cy="6" r="4.3"/><path d="M3 9l6-6"/></svg>`,
     parent: `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5V2.5M3 5.5l3-3 3 3"/></svg>`,
     ruler: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10.5L10.5 2.5L13.5 5.5L5.5 13.5L2.5 10.5Z"/><path d="M5.5 7.5L7 9M8 5L9.5 6.5"/></svg>`,
+    close: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`,
     shield: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2L3 4.2V7.8C3 11.1 5.1 13.7 8 14.5C10.9 13.7 13 11.1 13 7.8V4.2L8 2Z"/></svg>`,
     lock: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>`,
     key: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="8.5" r="2.5"/><path d="M7.8 8.5H14M12 8.5v2.2M14 8.5v1.6"/></svg>`,
@@ -79,6 +80,7 @@
     hoveredEl: null,
     altPressed: false,
     mesurerOpen: false,
+    closed: false,
     modVault: { status: "none", mode: "device", updatedAt: null, payload: null, error: "" },
     modPassExpanded: false,
     modTransferExpanded: false,
@@ -968,6 +970,21 @@
       .dock.collapsed .header { border-bottom: none; padding: 7px 10px; border-radius: 13px; }
       .header:active { cursor: grabbing; }
       .title { font-weight: 600; font-size: 12px; letter-spacing: -0.015em; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+      .logo-btn {
+        position: relative; width: 22px; height: 22px; padding: 0; flex: 0 0 22px;
+        display: inline-grid; place-items: center; border: none; border-radius: 6px;
+        background: transparent; color: var(--dk-text); cursor: inherit;
+        transition: background 140ms ease, box-shadow 140ms ease, color 140ms ease;
+      }
+      .logo-btn > span { grid-area: 1 / 1; display: flex; transition: opacity 140ms ease, transform 140ms ease; }
+      .logo-btn .logo-close { opacity: 0; transform: scale(0.6); }
+      .logo-btn.armed {
+        cursor: pointer; background: rgba(239, 68, 68, 0.18); color: #fca5a5;
+        box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.42);
+      }
+      .logo-btn.armed .logo-face { opacity: 0; transform: scale(0.6); }
+      .logo-btn.armed .logo-close { opacity: 1; transform: none; }
+      .logo-btn.armed:hover { background: rgba(239, 68, 68, 0.28); }
       .header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 
       .tool-pill {
@@ -1268,12 +1285,6 @@
         display: flex; justify-content: space-between; align-items: center; gap: 5px; min-width: 0;
       }
       .sel-badge .btn-sm { border-radius: 5px; }
-      .capture-bar {
-        display: flex; align-items: center; justify-content: space-between; gap: 6px;
-        padding: 3px 6px; border-radius: 7px; background: var(--dk-surface); border: 1px solid var(--dk-border);
-      }
-      .capture-bar .seg { margin-top: 0; flex: 1; }
-      .capture-bar-lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dk-muted); white-space: nowrap; }
       .group-bar {
         display: flex; flex-direction: column; gap: 5px;
         padding: 6px 8px; border-radius: 8px;
@@ -1436,7 +1447,7 @@
 
     <div class="dock" id="dock">
       <div class="header" id="dragHandle">
-        <div class="title">${SVG.logo}<span>Control Dock</span></div>
+        <div class="title"><button class="logo-btn" id="logoBtn" type="button" tabindex="-1" aria-label="Control Dock"><span class="logo-face">${SVG.logo}</span><span class="logo-close">${SVG.close}</span></button><span>Control Dock</span></div>
         <div class="header-actions">
           <button class="tool-pill" id="pickBtn" title="Pick element">${SVG.pick}<span>Pick</span></button>
           <button class="tool-pill" id="commentBtn" title="Pin a note">${SVG.note}<span>Note</span></button>
@@ -1549,7 +1560,7 @@
     const meta = getExportMeta(fmtId);
     state.exportFormat = meta.id;
     copyBtnLabel.textContent = meta.label;
-    copyBtn.title = `Copy ${meta.label} to clipboard`;
+    copyBtn.title = `Copy ${meta.label} to clipboard (adds a PNG of the selected element)`;
     exportOpts.forEach((opt) => {
       const active = opt.dataset.fmt === meta.id;
       opt.classList.toggle("active", active);
@@ -1848,7 +1859,7 @@
   // --- Draggable + Gesture tracking ---
   let drag = null;
   shadow.getElementById("dragHandle").addEventListener("mousedown", (e) => {
-    if (e.target.closest("button")) return;
+    if (e.target.closest("button:not(#logoBtn)")) return;
     const rect = dockEl.getBoundingClientRect();
     drag = { dx: e.clientX - rect.left, dy: e.clientY - rect.top, w: rect.width, h: rect.height };
     dockEl.style.right = "auto";
@@ -2551,11 +2562,14 @@
       img.src = dataUrl;
     });
 
-  const captureComponentScreenshot = async (els) => {
+  const captureComponentScreenshot = async (els, opts = {}) => {
     const targets = (els || []).filter((n) => n && document.contains(n));
-    const code = targets.length > 1
-      ? captureGroupSnippet(targets, state.captureFormat)
-      : captureElementSnippet(targets[0] || state.selectedEl, state.captureFormat);
+    const code = typeof opts.code === "string"
+      ? opts.code
+      : targets.length > 1
+        ? captureGroupSnippet(targets, state.captureFormat)
+        : captureElementSnippet(targets[0] || state.selectedEl, state.captureFormat);
+    const label = opts.label || "code";
     const rect = computeSelectionRect(targets);
     const hasOverride = typeof window.__DCD_CAPTURE_TAB_OVERRIDE__ === "function";
     const hasExtensionApi = typeof chrome !== "undefined" && Boolean(chrome?.runtime?.id) && typeof chrome?.runtime?.sendMessage === "function";
@@ -2566,7 +2580,7 @@
     }
     if (!hasOverride && !hasExtensionApi) {
       try { await navigator.clipboard.writeText(code); } catch {}
-      setStatus("Screenshot requires Chromium Extension — copied code", "info");
+      setStatus(`Screenshot requires Chromium Extension — copied ${label}`, "info");
       return { fallbackCodeOnly: true, code, rect };
     }
 
@@ -2618,10 +2632,10 @@
       a.download = `dcd-component-${width}x${height}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus(`Downloaded PNG (${width}×${height}) + copied code`);
+      setStatus(`Downloaded PNG (${width}×${height}) + copied ${label}`);
       return { blob, width, height, code, downloaded: true };
     }
-    setStatus(`Copied PNG (${width}×${height}) + code`);
+    setStatus(`Copied ${label} + PNG (${width}×${height})`);
     return { blob, width, height, code, downloaded: false };
   };
 
@@ -3200,46 +3214,6 @@
         gBar.append(gHead, gChips);
         bodyEl.appendChild(gBar);
       }
-
-      // Capture v2 Format Selector
-      const capBar = document.createElement("div");
-      capBar.className = "capture-bar";
-      capBar.innerHTML = `<span class="capture-bar-lbl">Pluck</span>`;
-      const capSeg = document.createElement("div");
-      capSeg.className = "seg";
-      [
-        ["html-css", "HTML+CSS"],
-        ["react-tailwind", "React+TW"],
-        ["ai-prompt", "AI Prompt"],
-      ].forEach(([fmtId, lbl]) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = `seg-btn ${state.captureFormat === fmtId ? "active" : ""}`;
-        b.dataset.capFmt = fmtId;
-        b.textContent = lbl;
-        b.addEventListener("click", () => {
-          state.captureFormat = fmtId;
-          capSeg.querySelectorAll(".seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.capFmt === fmtId));
-        });
-        capSeg.appendChild(b);
-      });
-      capBar.appendChild(capSeg);
-      const shotBtn = document.createElement("button");
-      shotBtn.type = "button";
-      shotBtn.className = "mini-btn";
-      shotBtn.id = "shotCodeBtn";
-      shotBtn.textContent = "Shot+Code";
-      shotBtn.title = "Copy cropped component PNG + code (Chromium Extension)";
-      shotBtn.addEventListener("click", async () => {
-        try {
-          const targets = state.selectedEls.length > 1 ? state.selectedEls : [el];
-          await captureComponentScreenshot(targets);
-        } catch (err) {
-          setStatus(err?.message || "Screenshot failed", true);
-        }
-      });
-      capBar.appendChild(shotBtn);
-      bodyEl.appendChild(capBar);
 
       // Apply to similar checkbox
       const simWrap = document.createElement("label");
@@ -4476,7 +4450,54 @@
     updateOverlays();
   };
   collapseBtn.addEventListener("click", toggleCollapse);
-  window.addEventListener("design-dock:toggle", toggleCollapse);
+
+  // Closing hides the dock entirely (edits stay applied); the toolbar icon or Ctrl/Cmd+Shift+D brings it back.
+  const logoBtn = shadow.getElementById("logoBtn");
+  const LOGO_CLOSE_HOVER_MS = 900;
+  let logoTimer = null;
+  const disarmLogo = () => {
+    clearTimeout(logoTimer);
+    logoTimer = null;
+    logoBtn.classList.remove("armed");
+    logoBtn.removeAttribute("title");
+    logoBtn.setAttribute("aria-label", "Control Dock");
+  };
+  const closeDock = () => {
+    disarmLogo();
+    closeExportMenu();
+    setMode("idle");
+    state.altPressed = false;
+    if (window.__DCD_MESURER__?.isOpen?.()) window.__DCD_MESURER__.close();
+    dockEl.classList.add("collapsed");
+    collapseBtn.innerHTML = SVG.expand;
+    host.style.display = "none";
+    state.closed = true;
+    updateOverlays();
+    renderDistanceOverlay();
+  };
+  const reopenDock = () => {
+    state.closed = false;
+    host.style.display = "";
+    if (dockEl.classList.contains("collapsed")) toggleCollapse();
+    else updateOverlays();
+  };
+  const toggleDock = () => {
+    if (state.closed) reopenDock();
+    else toggleCollapse();
+  };
+  logoBtn.addEventListener("pointerenter", () => {
+    clearTimeout(logoTimer);
+    logoTimer = setTimeout(() => {
+      logoBtn.classList.add("armed");
+      logoBtn.title = "Close dock";
+      logoBtn.setAttribute("aria-label", "Close dock");
+    }, LOGO_CLOSE_HOVER_MS);
+  });
+  logoBtn.addEventListener("pointerleave", disarmLogo);
+  logoBtn.addEventListener("click", () => {
+    if (logoBtn.classList.contains("armed")) closeDock();
+  });
+  window.addEventListener("design-dock:toggle", toggleDock);
 
   const isTypingTarget = (node) => {
     if (!node || node.nodeType !== 1) return false;
@@ -4509,7 +4530,7 @@
     }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "d") {
       e.preventDefault();
-      toggleCollapse();
+      toggleDock();
       return;
     }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
@@ -4786,10 +4807,27 @@
     return buildAiHandoff();
   };
 
+  const getShotTargets = () => {
+    const live = state.selectedEls.filter((n) => n && document.contains(n));
+    if (live.length) return live;
+    return state.selectedEl && document.contains(state.selectedEl) ? [state.selectedEl] : [];
+  };
+
+  // The footer CTA copies the export text; with an element selected it also sends a cropped PNG of it.
   const copyActiveExport = async () => {
     const meta = getExportMeta();
+    const text = buildExportByFormat();
+    const targets = getShotTargets();
+    if (targets.length && !dockEl.classList.contains("collapsed")) {
+      try {
+        const shot = await captureComponentScreenshot(targets, { code: text, label: meta.label });
+        if (shot) return;
+      } catch (err) {
+        setStatus(`Screenshot failed (${err?.message || "error"}) — copying text only`, "info");
+      }
+    }
     try {
-      await navigator.clipboard.writeText(buildExportByFormat());
+      await navigator.clipboard.writeText(text);
       setStatus(`Copied (${meta.label})`);
     } catch {
       setStatus("Clipboard blocked by browser", true);
