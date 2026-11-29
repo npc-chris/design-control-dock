@@ -106,6 +106,7 @@ const buildZip = (files) => {
 };
 
 await fs.copyFile(path.join(ROOT_DIR, "dock.js"), path.join(EXT_DIR, "dock.js"));
+await fs.copyFile(path.join(ROOT_DIR, "mesurer-bundle.js"), path.join(EXT_DIR, "mesurer-bundle.js"));
 const entries = await walkFiles(EXT_DIR);
 const files = await Promise.all(
   entries.map(async ({ full, rel }) => ({ rel, data: await fs.readFile(full) }))

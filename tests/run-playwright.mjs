@@ -302,8 +302,8 @@ try {
     await context.close();
   });
 
-  // 6. Mesurer Alt-hover distance overlays (#8) & Grid overlay (#9)
-  await runCase("6. Mesurer Alt-hover distances & 4/8/12 grid overlay (#8, #9)", async () => {
+  // 6. Mesurer Alt-hover distance overlays (#8) & Toggle Measurer (ibelick/mesurer without Comments)
+  await runCase("6. Mesurer Alt-hover distances & Toggle Measurer (no Comments)", async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
     await page.goto(`http://127.0.0.1:${mainPort}/index.html`, { waitUntil: "networkidle" });
@@ -319,14 +319,29 @@ try {
     await page.keyboard.up("Alt");
     assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("__dcd-measure-overlay")).display), "none");
 
-    await page.evaluate(() => {
-      const s = document.getElementById("design-control-dock-host").shadowRoot;
-      s.getElementById("gridBtn").click();
-      s.querySelector('[data-grid-cols="4"]').click();
+    // Toggle Measurer on -> mounts Shadow DOM toolbar with NO Comments button
+    await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("mesurerBtn").click());
+    await page.waitForFunction(() => Boolean(document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelector("[data-mesurer-root]")));
+    const mInfo = await page.evaluate(() => {
+      const sr = document.getElementById("dcd-mesurer-host").shadowRoot;
+      const commentBtns = sr.querySelectorAll('[aria-label*="Comment" i], [data-mesurer-comment-ui]');
+      const btns = sr.querySelectorAll("button").length;
+      const dockActive = document.getElementById("design-control-dock-host").shadowRoot.getElementById("mesurerBtn").classList.contains("mesurer-active");
+      return { commentCount: commentBtns.length, btns, dockActive };
     });
-    assert.equal(await page.evaluate(() => document.getElementById("__dcd-grid-overlay").firstElementChild.children.length), 4);
-    await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("resetBtn").click());
-    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("__dcd-grid-overlay")).display), "none");
+    assert.equal(mInfo.commentCount, 0, "Comments UI must not exist inside embedded Measurer");
+    assert.ok(mInfo.btns > 5, "Expected Mesurer toolbar buttons to render");
+    assert.equal(mInfo.dockActive, true, "Expected mesurerBtn active state");
+
+    // Pressing 'm' should not activate comment mode
+    await page.keyboard.press("m");
+    const hasCommentDraft = await page.evaluate(() => Boolean(document.getElementById("dcd-mesurer-host")?.shadowRoot?.querySelector("[data-mesurer-comment-ui]")));
+    assert.equal(hasCommentDraft, false);
+
+    // Toggle Measurer off cleanly
+    await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("mesurerBtn").click());
+    await page.waitForFunction(() => !document.getElementById("dcd-mesurer-host"));
+    assert.equal(await page.evaluate(() => document.getElementById("design-control-dock-host").shadowRoot.getElementById("mesurerBtn").classList.contains("mesurer-active")), false);
     await context.close();
   });
 
