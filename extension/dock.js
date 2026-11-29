@@ -4,6 +4,7 @@
  * - Unified 3-Source Token Engine: Server (tokens.json) + Active Consumer-Ranked CSS Vars + 60fps Computed Live Tokens
  * - Multi-format Element Inspector (Layout, Typography, Media, Vector SVG, Interactive, Surface)
  * - Snapshot Reset, gestureSeq Coalesced Undo, 4 Export Formats & PNA-safe Sync
+ * - Alt-hover pixel distance overlays inspired by ibelick/mesurer (MIT License, Copyright (c) Julien Thibeaut / ibelick)
  */
 (() => {
   if (window.__DESIGN_DOCK_MOUNTED__) {
@@ -71,6 +72,8 @@
     captureFormat: "html-css",
     selectedEl: null,
     selectedEls: [],
+    hoveredEl: null,
+    altPressed: false,
     tokens: {},
     initialTokens: {},
     fromServer: false,
@@ -1560,6 +1563,119 @@
         });
       }
     });
+    renderDistanceOverlay();
+  };
+
+  // --- Alt-Hover Pixel Distance Overlays (inspired by ibelick/mesurer, MIT License) ---
+  const measureOverlay = document.createElement("div");
+  measureOverlay.id = "__dcd-measure-overlay";
+  measureOverlay.setAttribute("data-dcd-overlay", "true");
+  Object.assign(measureOverlay.style, {
+    position: "fixed", inset: "0", pointerEvents: "none", zIndex: "2147483645", display: "none",
+  });
+  document.documentElement.appendChild(measureOverlay);
+
+  const addMeasureOutline = (rect, color) => {
+    const box = document.createElement("div");
+    Object.assign(box.style, {
+      position: "fixed", left: `${rect.left}px`, top: `${rect.top}px`,
+      width: `${rect.width}px`, height: `${rect.height}px`,
+      border: `1px dashed ${color}`, borderRadius: "2px", pointerEvents: "none",
+    });
+    measureOverlay.appendChild(box);
+  };
+
+  const addMeasureLine = (x1, y1, x2, y2, pxVal, color = "#f05a2b") => {
+    const dist = Math.round(pxVal);
+    if (dist <= 0) return;
+    const horiz = Math.abs(y2 - y1) < 1;
+    const line = document.createElement("div");
+    Object.assign(line.style, {
+      position: "fixed",
+      left: `${Math.min(x1, x2)}px`,
+      top: `${Math.min(y1, y2)}px`,
+      width: horiz ? `${Math.max(1, Math.abs(x2 - x1))}px` : "1px",
+      height: horiz ? "1px" : `${Math.max(1, Math.abs(y2 - y1))}px`,
+      background: color,
+      pointerEvents: "none",
+    });
+    const pill = document.createElement("span");
+    pill.className = "dcd-measure-pill";
+    pill.textContent = `${dist}px`;
+    Object.assign(pill.style, {
+      position: "fixed",
+      left: `${Math.round((x1 + x2) / 2)}px`,
+      top: `${Math.round((y1 + y2) / 2)}px`,
+      transform: "translate(-50%, -50%)",
+      padding: "1px 5px", borderRadius: "4px",
+      background: "#0c0d10", border: `1px solid ${color}`, color: "#f4f2ec",
+      fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+      fontSize: "10px", fontWeight: "600", lineHeight: "1.3", fontVariantNumeric: "tabular-nums",
+      whiteSpace: "nowrap", boxShadow: "0 2px 6px rgba(0,0,0,0.5)",
+    });
+    measureOverlay.append(line, pill);
+  };
+
+  const renderDistanceOverlay = () => {
+    if (!state.altPressed || dockEl.classList.contains("collapsed")) {
+      measureOverlay.style.display = "none";
+      measureOverlay.innerHTML = "";
+      return;
+    }
+    const sel = state.selectedEl && document.contains(state.selectedEl) ? state.selectedEl : null;
+    const hov = state.hoveredEl && document.contains(state.hoveredEl) ? state.hoveredEl : null;
+    const primary = sel || hov;
+    if (!primary) {
+      measureOverlay.style.display = "none";
+      measureOverlay.innerHTML = "";
+      return;
+    }
+
+    measureOverlay.innerHTML = "";
+    measureOverlay.style.display = "block";
+    const rA = primary.getBoundingClientRect();
+
+    if (sel && hov && sel !== hov) {
+      const rB = hov.getBoundingClientRect();
+      addMeasureOutline(rB, "#38bdf8");
+      const aInsideB = rA.left >= rB.left && rA.right <= rB.right && rA.top >= rB.top && rA.bottom <= rB.bottom;
+      const bInsideA = rB.left >= rA.left && rB.right <= rA.right && rB.top >= rA.top && rB.bottom <= rA.bottom;
+
+      if (aInsideB || bInsideA) {
+        const inner = aInsideB ? rA : rB;
+        const outer = aInsideB ? rB : rA;
+        const midX = inner.left + inner.width / 2;
+        const midY = inner.top + inner.height / 2;
+        addMeasureLine(midX, outer.top, midX, inner.top, inner.top - outer.top, "#38bdf8");
+        addMeasureLine(midX, inner.bottom, midX, outer.bottom, outer.bottom - inner.bottom, "#38bdf8");
+        addMeasureLine(outer.left, midY, inner.left, midY, inner.left - outer.left, "#38bdf8");
+        addMeasureLine(inner.right, midY, outer.right, midY, outer.right - inner.right, "#38bdf8");
+      } else {
+        const overlapY = Math.max(rA.top, rB.top) < Math.min(rA.bottom, rB.bottom)
+          ? (Math.max(rA.top, rB.top) + Math.min(rA.bottom, rB.bottom)) / 2
+          : rA.top + rA.height / 2;
+        const overlapX = Math.max(rA.left, rB.left) < Math.min(rA.right, rB.right)
+          ? (Math.max(rA.left, rB.left) + Math.min(rA.right, rB.right)) / 2
+          : rA.left + rA.width / 2;
+
+        if (rB.left >= rA.right) addMeasureLine(rA.right, overlapY, rB.left, overlapY, rB.left - rA.right);
+        else if (rA.left >= rB.right) addMeasureLine(rB.right, overlapY, rA.left, overlapY, rA.left - rB.right);
+        if (rB.top >= rA.bottom) addMeasureLine(overlapX, rA.bottom, overlapX, rB.top, rB.top - rA.bottom);
+        else if (rA.top >= rB.bottom) addMeasureLine(overlapX, rB.bottom, overlapX, rA.top, rA.top - rB.bottom);
+      }
+      return;
+    }
+
+    addMeasureOutline(rA, "#f05a2b");
+    const parent = primary.parentElement && primary.parentElement !== document.documentElement
+      ? primary.parentElement.getBoundingClientRect()
+      : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+    const midX = rA.left + rA.width / 2;
+    const midY = rA.top + rA.height / 2;
+    addMeasureLine(midX, parent.top, midX, rA.top, rA.top - parent.top);
+    addMeasureLine(midX, rA.bottom, midX, parent.bottom, parent.bottom - rA.bottom);
+    addMeasureLine(parent.left, midY, rA.left, midY, rA.left - parent.left);
+    addMeasureLine(rA.right, midY, parent.right, midY, parent.right - rA.right);
   };
   window.addEventListener("scroll", updateOverlays, true);
   window.addEventListener("resize", updateOverlays);
@@ -3375,7 +3491,10 @@
   commentBtn.addEventListener("click", () => setMode("comment"));
 
   document.addEventListener("mousemove", (e) => {
-    if (state.mode === "idle" || isDockOwnedNode(e.target)) return;
+    if (isDockOwnedNode(e.target)) return;
+    state.hoveredEl = e.target;
+    if (state.altPressed && !dockEl.classList.contains("collapsed")) renderDistanceOverlay();
+    if (state.mode === "idle") return;
     const r = e.target.getBoundingClientRect();
     Object.assign(hoverBox.style, {
       display: "block", left: `${r.left}px`, top: `${r.top}px`,
@@ -3510,6 +3629,7 @@
     if (collapsed) {
       closeExportMenu();
       setMode("idle");
+      state.altPressed = false;
     } else if (dockEl.style.left) {
       const r = dockEl.getBoundingClientRect();
       dockEl.style.left = `${Math.min(Math.max(0, window.innerWidth - r.width), parseFloat(dockEl.style.left))}px`;
@@ -3532,6 +3652,12 @@
   };
 
   window.addEventListener("keydown", (e) => {
+    if (e.key === "Alt" || e.altKey) {
+      if (!state.altPressed) {
+        state.altPressed = true;
+        renderDistanceOverlay();
+      }
+    }
     if (e.key === "Escape" && isExportMenuOpen()) {
       e.preventDefault();
       e.stopPropagation();
@@ -3556,6 +3682,21 @@
       runUndo();
     }
   }, true);
+
+  window.addEventListener("keyup", (e) => {
+    if (e.key === "Alt" || !e.altKey) {
+      if (state.altPressed) {
+        state.altPressed = false;
+        renderDistanceOverlay();
+      }
+    }
+  }, true);
+  window.addEventListener("blur", () => {
+    if (state.altPressed) {
+      state.altPressed = false;
+      renderDistanceOverlay();
+    }
+  });
 
   shadow.getElementById("undoBtn").addEventListener("click", runUndo);
 
@@ -3597,6 +3738,8 @@
     state.undoStack = [];
     state.selectedEl = null;
     state.selectedEls = [];
+    state.hoveredEl = null;
+    state.altPressed = false;
 
     state.tokens = JSON.parse(JSON.stringify(state.initialTokens));
     // Re-attach elementRefs from original tokens if preserved or rescan cleanly
