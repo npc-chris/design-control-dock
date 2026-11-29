@@ -76,7 +76,7 @@ Toggle the dock anytime with `Ctrl+Shift+D` (`Cmd+Shift+D` on Mac).
 ## Security & Attribution
 
 - **Security & Privacy:** Uses minimal `activeTab` + `scripting` MV3 permissions with zero remote telemetry and loopback-only sync. See [SECURITY.md](./SECURITY.md) for our threat model and private vulnerability reporting.
-- **Open-Source Inspiration:** Visual measurement/QA workflows complement and draw inspiration from [`ibelick/mesurer`](https://github.com/ibelick/mesurer) (MIT License) and Pluck-style DOM capture patterns.
+- **Open-Source Attribution:** Visual measurement/QA workflows (`Alt`-hover pixel distance overlays and alignment guides) draw inspiration from [`ibelick/mesurer`](https://github.com/ibelick/mesurer) (MIT License, Copyright (c) Julien Thibeaut / ibelick) and Pluck-style DOM capture patterns.
 
 ## License
 
