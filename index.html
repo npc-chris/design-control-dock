@@ -328,7 +328,7 @@
           <a class="btn btn-primary" href="./design-control-dock-extension.zip" download>Download Extension (.zip)</a>
           <button class="btn" id="heroToggleBtn" type="button">Show / Hide Dock</button>
         </div>
-        <p class="hero-meta mono">MIT-licensed · Vanilla JS · Chromium</p>
+        <p class="hero-meta mono">MIT-licensed · Vanilla JS · Chromium · <a href="#bookmarklet" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px;">Zero-Install Bookmarklet ↓</a></p>
 
         <div class="token-readout">
           <div class="readout-head mono">
@@ -498,6 +498,30 @@ node sync-server.mjs</pre>
             <pre class="term-pre mono">&lt;script src="http://127.0.0.1:4321/dock.js" defer&gt;&lt;/script&gt;</pre>
           </div>
         </div>
+
+        <div class="install-box" id="bookmarklet" style="grid-column: 1 / -1;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+            <div>
+              <h3>Zero-Install Bookmarklet (Instant Trial)</h3>
+              <p style="color:var(--text-muted);font-size:13.5px;margin-top:4px;max-width:64ch;">
+                Want to test Design Control Dock on another open tab without loading an unpacked extension? Drag the button below into your browser's bookmarks bar, then click it on any site.
+              </p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <a
+                class="btn btn-primary"
+                id="bookmarkletLink"
+                draggable="true"
+                title="Drag this button to your bookmarks bar"
+                href="javascript:(()=>{if(window.__DESIGN_DOCK_MOUNTED__){window.dispatchEvent(new CustomEvent('design-dock:toggle'));return;}const s=document.createElement('script');s.src='https://design-control-dock.vercel.app/dock.js?t='+Date.now();s.crossOrigin='anonymous';s.onerror=()=>alert('Design Control Dock: This site blocks external bookmarklet scripts via Content-Security-Policy (CSP). Use the Chromium Extension instead.');document.head.appendChild(s);})();"
+              >Design Control Dock ↗</a>
+              <button class="btn" id="copyBookmarkletBtn" type="button">Copy Bookmarklet URL</button>
+            </div>
+          </div>
+          <p class="install-note" id="bookmarkletFeedback">
+            <strong>CSP caveat:</strong> Sites with strict <code>Content-Security-Policy</code> headers (e.g., GitHub, Notion, banking apps) block external scripts injected by bookmarklets. For full compatibility on any site, use the <strong>Chromium Extension</strong> above.
+          </p>
+        </div>
       </div>
     </section>
   </div>
@@ -535,6 +559,20 @@ node sync-server.mjs</pre>
     );
     document.getElementById("copyScriptBtn")?.addEventListener("click", (e) =>
       copyFeedback(e.currentTarget, '<script src="http://127.0.0.1:4321/dock.js" defer><\/script>')
+    );
+
+    // Bookmarklet click guard & copy URL
+    const bookmarkletLink = document.getElementById("bookmarkletLink");
+    const bookmarkletFeedback = document.getElementById("bookmarkletFeedback");
+    bookmarkletLink?.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (bookmarkletFeedback) {
+        bookmarkletFeedback.innerHTML = "<strong>Drag this button to your bookmarks bar!</strong> (Toggling dock here too — on another tab, click the saved bookmark.)";
+      }
+      toggleDock();
+    });
+    document.getElementById("copyBookmarkletBtn")?.addEventListener("click", (e) =>
+      copyFeedback(e.currentTarget, bookmarkletLink?.getAttribute("href") || "")
     );
 
     // Live Root Readout + Export Preview

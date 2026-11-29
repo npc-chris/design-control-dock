@@ -44,6 +44,8 @@ We're actively preparing **Design Control Dock** for its **Chromium Web Store** 
 4. Click **Load unpacked** and select the `extension/` folder.
 5. Pin **Design Control Dock** to your toolbar and click it on any webpage!
 
+> **Zero-install trial:** Drag the **Bookmarklet** from [design-control-dock.vercel.app/#bookmarklet](https://design-control-dock.vercel.app/#bookmarklet) to your bookmarks bar to launch the dock on tabs that allow external scripts (strict-CSP sites require the Chromium extension).
+
 ---
 
 ## Run Locally with Two-Way File Sync
