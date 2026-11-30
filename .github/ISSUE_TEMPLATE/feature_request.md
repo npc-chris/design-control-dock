@@ -1,6 +1,6 @@
 ---
 name: Feature or Roadmap Idea
-about: Propose an improvement for the dock, Pluck capture, Mesurer overlays, or Chromium Web Store release
+about: Propose an improvement for Design Control Dock (tokens, inspector, Mods, Measurer, CLI, Finder/Boards)
 title: "[Feat] "
 labels: enhancement
 ---
@@ -10,8 +10,9 @@ labels: enhancement
 ## Proposed Solution
 
 ## Roadmap Track
-- [ ] Redesign & Branding
-- [ ] Chromium Web Store Launch
-- [ ] Pluck-Style Deep Capture
-- [ ] Mesurer-Inspired Overlays
-- [ ] DX & Testing
+- [ ] Token Engine & Element Inspector
+- [ ] Embedded Measurer & Component Capture
+- [ ] Encrypted Site Mods Vault
+- [ ] Two-Way Extension Sync to Code
+- [ ] Finder & Boards (v5)
+- [ ] CLI, CI/CD & Playwright Testing

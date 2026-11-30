@@ -1,9 +1,11 @@
 # Chrome Web Store Listing & Submission Metadata
 
 **Extension Name:** Design Control Dock  
+**Store Item ID:** `abdnejdlnojlfpndkfceflinkleknjkn`  
 **Version:** 4.0.0  
 **Manifest Version:** 3  
 **Package:** `design-control-dock-extension.zip`  
+**Chrome Web Store URL:** [https://chromewebstore.google.com/detail/abdnejdlnojlfpndkfceflinkleknjkn?utm_source=item-share-cb](https://chromewebstore.google.com/detail/abdnejdlnojlfpndkfceflinkleknjkn?utm_source=item-share-cb)  
 **Developer Console:** [https://chrome.google.com/webstore/devconsole](https://chrome.google.com/webstore/devconsole)  
 **Live Landing Page:** [https://design-control-dock.vercel.app](https://design-control-dock.vercel.app)  
 **Privacy Policy URL:** [https://design-control-dock.vercel.app/privacy.html](https://design-control-dock.vercel.app/privacy.html)  

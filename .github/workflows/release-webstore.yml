@@ -1,0 +1,108 @@
+name: Release & Chrome Web Store Publish
+
+# Manual trigger ONLY — never runs automatically on push or pull_request.
+on:
+  workflow_dispatch:
+    inputs:
+      git_ref:
+        description: "Optional tag or branch ref to release (defaults to workflow selector ref)"
+        required: false
+        default: ""
+        type: string
+      publish_mode:
+        description: "Chrome Web Store action mode"
+        required: true
+        default: "upload-only"
+        type: choice
+        options:
+          - upload-only
+          - stage-publish
+          - publish-default
+          - dry-run
+      run_playwright_tests:
+        description: "Run cross-framework Playwright test suite before packaging"
+        required: true
+        default: true
+        type: boolean
+      create_github_release:
+        description: "Create GitHub Release with extension ZIP attached (requires v* tag checkout)"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  release-extension:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout requested ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.git_ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate release tag when creating GitHub Release
+        if: ${{ inputs.create_github_release }}
+        id: tag_check
+        run: |
+          TAG=$(git describe --tags --exact-match HEAD 2>/dev/null || true)
+          if [[ -z "$TAG" || ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "ERROR: create_github_release requires checking out an annotated/lightweight semver tag (e.g. v4.1.0). Checked out ref resolved to '${TAG:-none}'."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Verify JavaScript syntax
+        run: |
+          npm run check
+          node --check scripts/publish-cws.mjs
+
+      - name: Verify extension bundle copies are in sync
+        run: |
+          cmp -s dock.js extension/dock.js || (echo "ERROR: dock.js and extension/dock.js differ. Run npm run pack:extension locally first." && exit 1)
+          cmp -s mesurer-bundle.js extension/mesurer-bundle.js || (echo "ERROR: mesurer-bundle.js and extension/mesurer-bundle.js differ. Run npm run pack:extension locally first." && exit 1)
+
+      - name: Run Playwright cross-framework test matrix
+        if: ${{ inputs.run_playwright_tests }}
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          npm test
+
+      - name: Build deterministic extension ZIP
+        run: npm run pack:extension
+
+      - name: Upload extension ZIP workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-control-dock-extension
+          path: design-control-dock-extension.zip
+          retention-days: 30
+
+      - name: Publish or dry-run against Chrome Web Store API v2
+        env:
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID || 'abdnejdlnojlfpndkfceflinkleknjkn' }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          CWS_ACCESS_TOKEN: ${{ secrets.CWS_ACCESS_TOKEN }}
+        run: node scripts/publish-cws.mjs --mode "${{ inputs.publish_mode }}"
+
+      - name: Create GitHub Release with extension ZIP
+        if: ${{ inputs.create_github_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.tag_check.outputs.tag }}
+        run: |
+          gh release create "$RELEASE_TAG" design-control-dock-extension.zip \
+            --title "$RELEASE_TAG" \
+            --generate-notes \
+            --verify-tag
