@@ -39,11 +39,12 @@ We're actively preparing **Design Control Dock** for its **Chromium Web Store** 
 
 ## Install as a Chromium Extension
 
-1. Clone this repository (or download `design-control-dock-extension.zip` from [design-control-dock.vercel.app](https://design-control-dock.vercel.app)).
-2. Open your Chromium extensions page (`chrome://extensions`).
-3. Enable **Developer mode** (top right).
-4. Click **Load unpacked** and select the `extension/` folder.
-5. Pin **Design Control Dock** to your toolbar and click it on any webpage!
+- **One-click Web Store install:** [Download Extension](https://chromewebstore.google.com/detail/abdnejdlnojlfpndkfceflinkleknjkn?utm_source=item-share-cb) (Chromium browsers).
+- **Build from source:**
+  1. Clone this repository (`git clone https://github.com/npc-chris/design-control-dock.git`).
+  2. Open your Chromium extensions page (`chrome://extensions`) and enable **Developer mode** (top right).
+  3. Click **Load unpacked** and select the `extension/` folder.
+  4. Pin **Design Control Dock** to your toolbar and click it on any webpage (or press `Ctrl+Shift+D`).
 
 > **Zero-install trial:** Drag the **Bookmarklet** from [design-control-dock.vercel.app/#bookmarklet](https://design-control-dock.vercel.app/#bookmarklet) to your bookmarks bar to launch the dock on tabs that allow external scripts (strict-CSP sites require the Chromium extension).
 

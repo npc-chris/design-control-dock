@@ -325,10 +325,27 @@
           Inspect elements, scrub CSS variables or computed styles, pin notes on the page, and copy your changes as Markdown for an AI agent, CSS, Tailwind hints, or W3C DTCG JSON.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="./design-control-dock-extension.zip" download>Download Extension (.zip)</a>
+          <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/abdnejdlnojlfpndkfceflinkleknjkn?utm_source=item-share-cb" target="_blank" rel="noreferrer">Download Extension</a>
           <button class="btn" id="heroToggleBtn" type="button">Show / Hide Dock</button>
         </div>
         <p class="hero-meta mono">MIT-licensed · Vanilla JS · Chromium · <a href="#bookmarklet" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px;">Zero-Install Bookmarklet ↓</a></p>
+        <!-- Product Hunt /posts/.../embed sends X-Frame-Options: SAMEORIGIN; render clickable launch badge linking to PH post (swap img src to featured.svg once post_id is assigned on submit) -->
+        <a class="ph-launch-badge" href="https://www.producthunt.com/posts/design-control-dock?utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-design-control-dock" target="_blank" rel="noreferrer" aria-label="Design Control Dock on Product Hunt" style="display:inline-flex;align-items:center;gap:12px;margin:2px 0 18px;padding:9px 14px;background:#ffffff;border:1px solid rgba(20,20,19,0.16);border-radius:10px;text-decoration:none;color:#141413;box-shadow:0 1px 2px rgba(20,20,19,0.06);width:fit-content;">
+          <svg width="28" height="28" viewBox="0 0 40 40" fill="none" aria-hidden="true" style="flex-shrink:0;">
+            <circle cx="20" cy="20" r="20" fill="#FF6154"/>
+            <path d="M22.667 20H17V13.333H22.667C24.508 13.333 26 14.826 26 16.667C26 18.508 24.508 20 22.667 20ZM22.667 10H13.667V30H17V23.333H22.667C26.349 23.333 29.333 20.349 29.333 16.667C29.333 12.985 26.349 10 22.667 10Z" fill="#FFFFFF"/>
+          </svg>
+          <span style="display:flex;flex-direction:column;line-height:1.2;">
+            <span class="mono" style="font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:#5c5852;">Launching on</span>
+            <span style="font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#141413;">Product Hunt</span>
+          </span>
+          <span style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding-left:12px;margin-left:4px;border-left:1px solid rgba(20,20,19,0.12);color:#FF6154;" aria-hidden="true">
+            <svg width="12" height="8" viewBox="0 0 12 8" fill="none">
+              <path d="M6 0L12 8H0L6 0Z" fill="currentColor"/>
+            </svg>
+            <span class="mono" style="font-size:10px;font-weight:600;color:#141413;margin-top:2px;">VIEW</span>
+          </span>
+        </a>
 
         <div class="token-readout">
           <div class="readout-head mono">
@@ -467,14 +484,14 @@
         <div class="install-box">
           <h3>Browser Extension (Chromium)</h3>
           <ul class="steps-list">
-            <li><span class="st-n mono">01</span><span>Download <a href="./design-control-dock-extension.zip" download style="color:var(--accent);text-decoration:underline;">design-control-dock-extension.zip</a> and unzip it.</span></li>
-            <li><span class="st-n mono">02</span><span>Open your Chromium extensions page (<code>chrome://extensions</code>) and enable <strong>Developer mode</strong>.</span></li>
-            <li><span class="st-n mono">03</span><span>Click <strong>Load unpacked</strong> and select the <code>extension/</code> directory.</span></li>
-            <li><span class="st-n mono">04</span><span>Click the toolbar icon on any page, or press <code>Ctrl+Shift+D</code> to toggle the dock.</span></li>
+            <li><span class="st-n mono">01</span><span>Install <a href="https://chromewebstore.google.com/detail/abdnejdlnojlfpndkfceflinkleknjkn?utm_source=item-share-cb" target="_blank" rel="noreferrer" style="color:var(--accent);text-decoration:underline;">Design Control Dock</a> from the Web Store in one click (works on Chromium browsers).</span></li>
+            <li><span class="st-n mono">02</span><span>Open any webpage or local dev server you want to inspect and tune.</span></li>
+            <li><span class="st-n mono">03</span><span>Click the toolbar icon on any page, or press <code>Ctrl+Shift+D</code> to toggle the dock.</span></li>
+            <li><span class="st-n mono">04</span><span>Copy CSS or token overrides anytime with the <strong>Export</strong> split button.</span></li>
           </ul>
-          <p class="install-note">Copy changes anytime with the Export split button. Two-way Sync to Code is currently marked Coming Soon in the dock.</p>
+          <p class="install-note">Building from source? Load <code>extension/</code> unpacked from <code>chrome://extensions</code>. Two-way Sync to Code is currently marked Coming Soon in the dock.</p>
           <div style="margin-top:auto;padding-top:6px;">
-            <a class="btn btn-primary" href="./design-control-dock-extension.zip" download>Download Extension (.zip)</a>
+            <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/abdnejdlnojlfpndkfceflinkleknjkn?utm_source=item-share-cb" target="_blank" rel="noreferrer">Download Extension</a>
           </div>
         </div>
 
@@ -530,7 +547,7 @@
       <div class="foot-links">
         <a href="./privacy.html">Privacy Policy</a>
         <a href="https://github.com/npc-chris/design-control-dock" target="_blank" rel="noreferrer">GitHub</a>
-        <a href="./design-control-dock-extension.zip" download>Extension .zip</a>
+        <a href="https://chromewebstore.google.com/detail/abdnejdlnojlfpndkfceflinkleknjkn?utm_source=item-share-cb" target="_blank" rel="noreferrer">Download Extension</a>
       </div>
     </div>
   </footer>
