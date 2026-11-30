@@ -2,7 +2,7 @@
 
 **Extension Name:** Design Control Dock  
 **Store Item ID:** `abdnejdlnojlfpndkfceflinkleknjkn`  
-**Version:** 4.0.0  
+**Version:** 4.1.0  
 **Manifest Version:** 3  
 **Package:** `design-control-dock-extension.zip`  
 **Chrome Web Store URL:** [https://chromewebstore.google.com/detail/abdnejdlnojlfpndkfceflinkleknjkn?utm_source=item-share-cb](https://chromewebstore.google.com/detail/abdnejdlnojlfpndkfceflinkleknjkn?utm_source=item-share-cb)  

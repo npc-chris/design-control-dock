@@ -5,7 +5,7 @@
 | Surface / Version | Supported |
 | :--- | :--- |
 | `main` (`v4.1.x` dock, CLI & sync server) | Yes |
-| Chrome Web Store Extension (`v4.0.0` MV3) | Yes |
+| Chrome Web Store Extension (`v4.x` MV3) | Yes |
 | Earlier prototypes | No |
 
 ---

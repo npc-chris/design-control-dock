@@ -13,7 +13,7 @@ There are two version manifests in the repository:
 | File | Scope | Current Version |
 | :--- | :--- | :--- |
 | [`package.json`](./package.json) | CLI / npm package (`design-control-dock`) | `4.1.0` |
-| [`extension/manifest.json`](./extension/manifest.json) | Chrome Web Store MV3 item (`abdnejdlnojlfpndkfceflinkleknjkn`) | `4.0.0` |
+| [`extension/manifest.json`](./extension/manifest.json) | Chrome Web Store MV3 item (`abdnejdlnojlfpndkfceflinkleknjkn`) | `4.1.0` |
 
 Before cutting a new extension release tag:
 1. Bump `"version"` in both `extension/manifest.json` and `package.json` (Chrome Web Store rejects uploads whose manifest version is not strictly higher than the previous uploaded/published version).
